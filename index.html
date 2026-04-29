@@ -1,365 +1,1104 @@
-
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>A5 ECO© — Ecossistema IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&display=swap');
-*{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --purple:#651cf2;--electric:#7f1def;--dark-violet:#4418b2;
-  --black:#000000;--white:#ffffff;--surface:#0a0a0f;--surface2:#0f0f1a;--surface3:#14142a;
-  --border:rgba(101,28,242,0.25);--border-bright:rgba(101,28,242,0.6);
-  --text:#e8e8ff;--text-muted:rgba(232,232,255,0.55);
-  --orange:#f08c00;
+:root {
+  --purple: #651cf2;
+  --electric: #7f1def;
+  --dark-violet: #4418b2;
+  --black: #000000;
+  --surface: #080810;
+  --surface2: #0d0d1a;
+  --surface3: #121220;
+  --border: rgba(101,28,242,0.2);
+  --border-bright: rgba(101,28,242,0.55);
+  --text: #e8e8ff;
+  --text-muted: rgba(200,200,240,0.5);
+  --orange: #f08c00;
+  --white: #ffffff;
+  --green: #22c55e;
 }
-body{background:var(--black);color:var(--text);font-family:'Orbitron',monospace;overflow-x:hidden}
-#bg-canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.35}
-.app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
 
-/* HEADER */
-.hdr{padding:20px 24px 16px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,rgba(10,10,15,0.98) 0%,rgba(10,10,15,0.85) 100%);backdrop-filter:blur(12px);position:sticky;top:0;z-index:100}
-.hdr-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-.logo-wrap{width:40px;height:40px;border-radius:10px;overflow:hidden;flex-shrink:0;background:#651cf2;display:flex;align-items:center;justify-content:center}
-.logo-wrap svg{width:100%;height:100%}
-.brand{display:flex;flex-direction:column;gap:2px}
-.brand-name{font-size:13px;font-weight:700;letter-spacing:.15em;color:var(--white)}
-.brand-sub{font-size:8px;letter-spacing:.2em;color:var(--purple);font-weight:400}
-.hdr-title{font-size:10px;letter-spacing:.2em;color:var(--text-muted);margin-left:auto;text-align:right;line-height:1.6}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* NAV */
-.nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-.nav::-webkit-scrollbar{display:none}
-.nav-btn{padding:6px 14px;border-radius:4px;border:1px solid transparent;font-family:'Orbitron',monospace;font-size:8px;letter-spacing:.12em;color:var(--text-muted);cursor:pointer;transition:all .2s;white-space:nowrap;background:transparent}
-.nav-btn:hover{color:var(--white);border-color:var(--border-bright)}
-.nav-btn.active{color:var(--white);border-color:var(--purple);background:rgba(101,28,242,0.15)}
+html { scroll-behavior: smooth; }
 
-/* MAIN */
-.main{flex:1;display:grid;grid-template-columns:1fr 380px;gap:0;overflow:hidden}
+body {
+  background: var(--black);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  overflow-x: hidden;
+  cursor: none;
+}
 
-/* MAP */
-.map-col{padding:16px;overflow-y:auto;border-right:1px solid var(--border)}
-.map-col::-webkit-scrollbar{width:3px}
-.map-col::-webkit-scrollbar-thumb{background:var(--border-bright);border-radius:2px}
+/* ── CUSTOM CURSOR ── */
+.cursor {
+  position: fixed; width: 12px; height: 12px;
+  background: var(--purple); border-radius: 50%;
+  pointer-events: none; z-index: 9999;
+  transform: translate(-50%,-50%);
+  transition: transform 0.1s, width 0.2s, height 0.2s, opacity 0.2s;
+  mix-blend-mode: screen;
+}
+.cursor-ring {
+  position: fixed; width: 36px; height: 36px;
+  border: 1px solid rgba(101,28,242,0.5); border-radius: 50%;
+  pointer-events: none; z-index: 9998;
+  transform: translate(-50%,-50%);
+  transition: transform 0.08s linear, width 0.25s, height 0.25s;
+}
+body:has(.node:hover) .cursor { width: 24px; height: 24px; }
+body:has(.node:hover) .cursor-ring { width: 56px; height: 56px; }
 
-.layer{margin-bottom:10px;animation:fadeIn .4s ease both}
-@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-.layer-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;padding:0 2px}
-.layer-num{font-size:8px;letter-spacing:.2em;color:var(--purple);font-weight:700}
-.layer-title{font-size:8px;letter-spacing:.18em;color:var(--text-muted);text-transform:uppercase}
-.layer-line{flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent)}
+/* ── CANVAS BG ── */
+#bg-canvas {
+  position: fixed; top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none; z-index: 0;
+}
 
-.nodes{display:flex;gap:6px;flex-wrap:wrap}
+/* ── INTRO SPLASH ── */
+#intro {
+  position: fixed; inset: 0;
+  background: #000;
+  z-index: 1000;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 28px;
+  animation: introOut 0.7s cubic-bezier(0.4,0,1,1) 3.2s forwards;
+}
+@keyframes introOut {
+  0%   { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.04); pointer-events: none; }
+}
 
-.node{border:1px solid var(--border);border-radius:8px;padding:10px 12px;cursor:pointer;transition:all .22s;flex:1;min-width:130px;position:relative;overflow:hidden;background:var(--surface2)}
-.node::after{content:'';position:absolute;top:0;left:-100%;width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(101,28,242,0.8),transparent);transition:left .4s}
-.node:hover::after{left:100%}
-.node:hover{border-color:var(--border-bright);transform:translateY(-2px);box-shadow:0 8px 32px rgba(101,28,242,0.2)}
-.node.active{border-color:var(--purple);background:linear-gradient(135deg,rgba(101,28,242,0.15),rgba(68,24,178,0.1));box-shadow:0 0 0 1px rgba(101,28,242,0.4),0 8px 32px rgba(101,28,242,0.25)}
-.node-tier{display:flex;align-items:center;gap:5px;margin-bottom:5px}
-.node-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;animation:pdot 2s ease-in-out infinite}
-@keyframes pdot{0%,100%{opacity:1}50%{opacity:.4}}
-.node-cat{font-size:7px;letter-spacing:.18em;color:var(--text-muted)}
-.node-name{font-size:10px;font-weight:700;color:var(--white);line-height:1.3;margin-bottom:3px;letter-spacing:.05em}
-.node-sub{font-size:8px;color:var(--text-muted);line-height:1.4}
-.node-arrow{position:absolute;bottom:8px;right:10px;font-size:10px;color:var(--purple);opacity:0;transition:all .2s}
-.node:hover .node-arrow,.node.active .node-arrow{opacity:1;transform:translateX(2px)}
+/* Symbol — draws in with stroke then fills */
+.intro-symbol {
+  width: 220px; height: 195px;
+  position: relative;
+  animation: symbolIn 0.9s cubic-bezier(0.16,1,0.3,1) 0.1s both;
+}
+@keyframes symbolIn {
+  from { opacity: 0; transform: scale(0.3) translateY(20px); filter: blur(8px); }
+  to   { opacity: 1; transform: scale(1) translateY(0);      filter: blur(0); }
+}
+.intro-symbol svg {
+  width: 100%; height: 100%;
+  filter: drop-shadow(0 0 24px rgba(255,255,255,0.6))
+          drop-shadow(0 0 60px rgba(101,28,242,0.8));
+  animation: symbolGlow 1.6s ease 0.8s infinite alternate;
+}
+@keyframes symbolGlow {
+  from { filter: drop-shadow(0 0 20px rgba(255,255,255,0.5)) drop-shadow(0 0 50px rgba(101,28,242,0.7)); }
+  to   { filter: drop-shadow(0 0 40px rgba(255,255,255,0.9)) drop-shadow(0 0 90px rgba(127,29,239,1)); }
+}
 
-.connector{display:flex;align-items:center;justify-content:center;gap:4px;margin:4px 0}
-.conn-line{flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent)}
-.conn-arrow{font-size:10px;color:var(--border-bright)}
+/* Ring pulse around symbol */
+.intro-ring {
+  position: absolute; inset: -20px;
+  border-radius: 50%;
+  border: 1px solid rgba(101,28,242,0.5);
+  animation: ringPulse 1.2s ease 0.6s infinite;
+}
+.intro-ring2 {
+  position: absolute; inset: -38px;
+  border-radius: 50%;
+  border: 1px solid rgba(101,28,242,0.25);
+  animation: ringPulse 1.2s ease 0.9s infinite;
+}
+@keyframes ringPulse {
+  0%   { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
 
-/* PANEL */
-.panel-col{background:var(--surface);overflow-y:auto}
-.panel-col::-webkit-scrollbar{width:3px}
-.panel-col::-webkit-scrollbar-thumb{background:var(--border-bright);border-radius:2px}
+.intro-wordmark {
+  width: 280px; height: 48px;
+  animation: wordmarkIn 0.7s cubic-bezier(0.16,1,0.3,1) 0.95s both;
+}
+@keyframes wordmarkIn {
+  from { opacity: 0; transform: translateY(14px); filter: blur(4px); }
+  to   { opacity: 1; transform: translateY(0);    filter: blur(0); }
+}
+.intro-wordmark svg { width: 100%; height: 100%; }
 
-.panel-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:40px 24px;text-align:center;gap:16px}
-.panel-empty-icon{width:64px;height:64px;border-radius:16px;background:rgba(101,28,242,0.15);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;animation:float 3s ease-in-out infinite}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-.panel-empty-title{font-size:11px;letter-spacing:.15em;color:var(--white)}
-.panel-empty-sub{font-size:9px;letter-spacing:.1em;color:var(--text-muted);line-height:1.6}
+.intro-sub {
+  font-family: 'Orbitron', monospace;
+  font-size: 9px; letter-spacing: .4em;
+  color: var(--purple);
+  animation: wordmarkIn 0.6s ease 1.4s both;
+}
+.intro-bar {
+  width: 200px; height: 1px;
+  background: rgba(101,28,242,0.15);
+  border-radius: 2px; overflow: hidden;
+  animation: wordmarkIn 0.5s ease 1.5s both;
+}
+.intro-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--purple), var(--electric), #fff);
+  animation: barFill 1.4s cubic-bezier(0.4,0,0.2,1) 1.6s both;
+  border-radius: 2px;
+}
+@keyframes barFill { from { width: 0; } to { width: 100%; } }
 
-.panel-content{display:none}
-.panel-content.visible{display:block}
+/* ── APP ── */
+.app { position: relative; z-index: 1; min-height: 100vh; }
 
-.panel-hdr{padding:20px;border-bottom:1px solid var(--border);position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(101,28,242,0.1),transparent)}
-.panel-hdr-wave{position:absolute;bottom:0;right:0;width:120px;height:60px;opacity:.15;pointer-events:none}
-.panel-badge{font-size:7px;letter-spacing:.25em;margin-bottom:6px;font-weight:700;text-transform:uppercase}
-.panel-name{font-size:13px;font-weight:700;color:var(--white);letter-spacing:.05em;line-height:1.4}
+/* ── NAVBAR ── */
+.navbar {
+  position: sticky; top: 0; z-index: 100;
+  padding: 0 40px;
+  background: rgba(0,0,0,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  height: 70px;
+  display: flex; align-items: center; gap: 24px;
+  animation: navIn 0.6s ease 2.9s both;
+}
+@keyframes navIn { from { opacity:0; transform:translateY(-20px); } to { opacity:1; transform:translateY(0); } }
 
-.panel-sections{padding:16px;display:flex;flex-direction:column;gap:12px}
-.sec-hdr{padding:8px 12px;display:flex;align-items:center;gap:8px;cursor:pointer;background:var(--surface2);border:1px solid var(--border);border-radius:8px;transition:border-color .2s;user-select:none}
-.sec-hdr.open{border-radius:8px 8px 0 0;border-bottom-color:transparent}
-.sec-hdr:hover{border-color:var(--border-bright)}
-.sec-icon{font-size:11px;flex-shrink:0}
-.sec-label{font-size:8px;letter-spacing:.2em;color:var(--purple);font-weight:700;flex:1;text-transform:uppercase}
-.sec-chevron{font-size:8px;color:var(--text-muted);transition:transform .2s}
-.sec-hdr.open .sec-chevron{transform:rotate(180deg)}
-.sec-body{background:var(--surface3);border:1px solid var(--border);border-top:none;border-radius:0 0 8px 8px;padding:12px;display:none;font-size:10px;line-height:1.75;color:var(--text-muted);letter-spacing:.03em}
-.sec-body.open{display:block}
-.sec-body p{margin-bottom:8px}
-.sec-body p:last-child{margin-bottom:0}
-.quote-box{border-left:2px solid var(--purple);padding:10px 12px;background:rgba(101,28,242,0.08);border-radius:0 6px 6px 0;font-style:italic;color:var(--text);font-size:10px;line-height:1.7}
-.pitch-box{border-left:2px solid var(--orange);padding:10px 12px;background:rgba(240,140,0,0.06);border-radius:0 6px 6px 0;color:var(--text);font-size:10px;line-height:1.7}
-.obj-q{font-weight:700;color:var(--white);display:block;margin-bottom:6px;font-size:10px;letter-spacing:.04em}
-.obj-a{color:var(--text-muted);font-size:10px;line-height:1.7}
+.nav-logo {
+  display: flex; align-items: center; gap: 14px;
+  text-decoration: none;
+}
+.nav-logo-img { width: 220px; height: 50px; overflow: hidden; flex-shrink: 0; display: flex; align-items: center; }
+.nav-logo-img svg { width: 100%; height: 100%; display: block; }
+.nav-tabs {
+  display: flex; gap: 2px; margin-left: 20px; overflow-x: auto;
+  scrollbar-width: none; flex: 1;
+}
+.nav-tabs::-webkit-scrollbar { display: none; }
+.nav-tab {
+  padding: 6px 16px; border-radius: 6px;
+  font-family: 'Orbitron', monospace;
+  font-size: 9px; letter-spacing: .14em;
+  color: var(--text-muted); background: transparent;
+  border: 1px solid transparent; cursor: none;
+  transition: all .2s; white-space: nowrap;
+}
+.nav-tab:hover { color: var(--white); border-color: var(--border-bright); background: rgba(101,28,242,0.1); }
+.nav-tab.active { color: var(--white); border-color: var(--purple); background: rgba(101,28,242,0.18); }
+.nav-badge {
+  margin-left: auto; display: flex; align-items: center; gap: 8px;
+  font-family: 'Orbitron', monospace; font-size: 9px;
+  letter-spacing: .18em; color: var(--text-muted);
+}
+.nav-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: blink 1.5s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
 
-.t-base{color:#22c55e}.d-base{background:#22c55e}
-.t-intel{color:#3b82f6}.d-intel{background:#3b82f6}
-.t-fup{color:#f59e0b}.d-fup{background:#f59e0b}
-.t-plus{color:#a855f7}.d-plus{background:#a855f7}
+/* ── HERO ── */
+.hero {
+  padding: 100px 40px 80px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  animation: heroIn 0.8s ease 3.0s both;
+}
+@keyframes heroIn { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
 
-.status-bar{padding:8px 24px;border-top:1px solid var(--border);background:var(--surface);display:flex;align-items:center;gap:16px;font-size:7px;letter-spacing:.15em;color:var(--text-muted);flex-shrink:0}
-.status-dot{width:5px;height:5px;border-radius:50%;background:#22c55e;animation:pdot 1.5s ease-in-out infinite}
-.status-item{display:flex;align-items:center;gap:5px}
-.status-divider{width:1px;height:12px;background:var(--border)}
+.hero-glow {
+  position: absolute; top: -100px; left: 50%; transform: translateX(-50%);
+  width: 700px; height: 400px;
+  background: radial-gradient(ellipse, rgba(101,28,242,0.25) 0%, transparent 70%);
+  pointer-events: none; animation: glowPulse 4s ease-in-out infinite;
+}
+@keyframes glowPulse { 0%,100%{opacity:.6;transform:translateX(-50%) scale(1)} 50%{opacity:1;transform:translateX(-50%) scale(1.1)} }
+
+.hero-label {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 20px;
+  border: 1px solid var(--border-bright);
+  background: rgba(101,28,242,0.1);
+  font-family: 'Orbitron', monospace;
+  font-size: 10px; letter-spacing: .2em; color: var(--purple);
+  margin-bottom: 32px;
+  animation: labelIn 0.5s ease 3.15s both;
+}
+@keyframes labelIn { from{opacity:0;transform:scale(0.9)} to{opacity:1;transform:scale(1)} }
+.hero-label-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--purple); animation: blink 1s infinite; }
+
+.hero-title {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(36px, 5vw, 64px);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: .04em;
+  color: var(--white);
+  margin-bottom: 24px;
+  animation: titleIn 0.7s ease 3.2s both;
+}
+@keyframes titleIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+.hero-title span { color: var(--purple); }
+
+.hero-sub {
+  font-size: 18px; color: var(--text-muted);
+  max-width: 560px; margin: 0 auto 48px;
+  line-height: 1.7; letter-spacing: .02em;
+  animation: titleIn 0.7s ease 3.3s both;
+}
+
+.hero-cta {
+  display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap;
+  animation: titleIn 0.6s ease 3.4s both;
+}
+.btn-primary {
+  padding: 14px 32px; border-radius: 8px;
+  background: var(--purple);
+  font-family: 'Orbitron', monospace;
+  font-size: 12px; font-weight: 700; letter-spacing: .15em;
+  color: var(--white); border: none; cursor: none;
+  transition: all .22s; position: relative; overflow: hidden;
+}
+.btn-primary::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+  opacity: 0; transition: opacity .2s;
+}
+.btn-primary:hover { background: var(--electric); transform: translateY(-2px); box-shadow: 0 12px 40px rgba(101,28,242,0.4); }
+.btn-primary:hover::before { opacity: 1; }
+.btn-ghost {
+  padding: 14px 32px; border-radius: 8px;
+  background: transparent; border: 1px solid var(--border-bright);
+  font-family: 'Orbitron', monospace;
+  font-size: 12px; font-weight: 600; letter-spacing: .15em;
+  color: var(--text); cursor: none; transition: all .22s;
+}
+.btn-ghost:hover { border-color: var(--purple); color: var(--white); background: rgba(101,28,242,0.1); transform: translateY(-2px); }
+
+/* ── STATS ── */
+.stats {
+  display: flex; align-items: stretch; justify-content: center;
+  gap: 1px; border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--border);
+  animation: statsIn 0.6s ease 3.5s both;
+}
+@keyframes statsIn { from{opacity:0} to{opacity:1} }
+.stat {
+  flex: 1; padding: 28px 32px; text-align: center;
+  background: var(--surface);
+  transition: background .2s;
+}
+.stat:hover { background: var(--surface2); }
+.stat-num {
+  font-family: 'Orbitron', monospace;
+  font-size: 28px; font-weight: 800;
+  color: var(--white); letter-spacing: .05em;
+  margin-bottom: 6px;
+}
+.stat-num span { color: var(--purple); }
+.stat-label { font-size: 11px; color: var(--text-muted); letter-spacing: .1em; text-transform: uppercase; }
+
+/* ── MAIN LAYOUT ── */
+.main {
+  display: grid; grid-template-columns: 1fr 420px;
+  gap: 0; min-height: calc(100vh - 70px);
+  animation: mainIn 0.7s ease 3.6s both;
+}
+@keyframes mainIn { from{opacity:0} to{opacity:1} }
+
+/* ── MAP COLUMN ── */
+.map-col {
+  padding: 32px 40px;
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+.map-col::-webkit-scrollbar { width: 4px; }
+.map-col::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+/* ── LAYER ── */
+.layer { margin-bottom: 16px; }
+.layer-head {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 10px;
+}
+.layer-badge {
+  font-family: 'Orbitron', monospace;
+  font-size: 9px; font-weight: 700; letter-spacing: .2em;
+  color: var(--purple); padding: 3px 10px;
+  border: 1px solid var(--border-bright); border-radius: 3px;
+  background: rgba(101,28,242,0.08);
+}
+.layer-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 10px; letter-spacing: .18em; color: var(--text-muted); text-transform: uppercase;
+}
+.layer-line { flex: 1; height: 1px; background: linear-gradient(90deg, var(--border), transparent); }
+
+/* ── NODES ── */
+.nodes { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.node {
+  border: 1px solid var(--border); border-radius: 12px;
+  padding: 14px 16px; cursor: none;
+  transition: all .25s cubic-bezier(0.16,1,0.3,1);
+  flex: 1; min-width: 150px;
+  background: var(--surface2); position: relative; overflow: hidden;
+}
+.node::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(101,28,242,0.12), transparent);
+  opacity: 0; transition: opacity .25s;
+}
+.node::after {
+  content: ''; position: absolute;
+  top: 0; left: -200%; width: 60%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(101,28,242,0.1), transparent);
+  transform: skewX(-20deg); transition: left .5s;
+}
+.node:hover::after { left: 250%; }
+.node:hover {
+  border-color: var(--border-bright);
+  transform: translateY(-3px);
+  box-shadow: 0 16px 48px rgba(101,28,242,0.2);
+}
+.node:hover::before { opacity: 1; }
+.node.active {
+  border-color: var(--purple);
+  background: linear-gradient(135deg, rgba(101,28,242,0.18), rgba(68,24,178,0.08));
+  box-shadow: 0 0 0 1px rgba(101,28,242,0.5), 0 16px 48px rgba(101,28,242,0.25);
+}
+.node.active::before { opacity: 1; }
+
+.node-inner { position: relative; z-index: 1; }
+.node-tier { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; }
+.node-dot {
+  width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+  animation: blink 2s ease-in-out infinite;
+}
+.d-base { background: #22c55e; }
+.d-intel { background: #3b82f6; }
+.d-fup { background: #f59e0b; }
+.d-plus { background: #a855f7; }
+.t-base { color: #22c55e; }
+.t-intel { color: #3b82f6; }
+.t-fup { color: #f59e0b; }
+.t-plus { color: #a855f7; }
+.node-cat {
+  font-family: 'Orbitron', monospace;
+  font-size: 8px; letter-spacing: .18em;
+}
+.node-name {
+  font-family: 'Orbitron', monospace;
+  font-size: 12px; font-weight: 700;
+  color: var(--white); line-height: 1.3; margin-bottom: 5px;
+}
+.node-sub { font-size: 11px; color: var(--text-muted); line-height: 1.5; }
+.node-arr {
+  position: absolute; bottom: 10px; right: 12px;
+  font-size: 14px; color: var(--purple);
+  opacity: 0; transition: all .2s;
+}
+.node:hover .node-arr, .node.active .node-arr { opacity: 1; transform: translateX(3px); }
+
+/* ── CONNECTOR ── */
+.connector {
+  display: flex; align-items: center; gap: 6px;
+  margin: 8px 0; opacity: .5;
+}
+.conn-line { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent); }
+.conn-ico { font-size: 12px; color: var(--purple); }
+
+/* ── PANEL COLUMN ── */
+.panel-col {
+  background: var(--surface);
+  overflow-y: auto; position: sticky; top: 70px;
+  height: calc(100vh - 70px);
+}
+.panel-col::-webkit-scrollbar { width: 4px; }
+.panel-col::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+.panel-empty {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  height: 100%; padding: 48px 32px; text-align: center; gap: 20px;
+}
+.panel-empty-logo {
+  width: 80px; height: 80px; border-radius: 20px;
+  background: rgba(101,28,242,0.12);
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  animation: float 3s ease-in-out infinite;
+}
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+.panel-empty-logo svg { width: 48px; height: 48px; }
+.panel-empty-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 14px; letter-spacing: .15em; color: var(--white);
+}
+.panel-empty-sub { font-size: 13px; color: var(--text-muted); line-height: 1.7; max-width: 260px; }
+
+.panel-content { display: none; }
+.panel-content.open { display: block; animation: panelIn .3s ease; }
+@keyframes panelIn { from{opacity:0;transform:translateX(10px)} to{opacity:1;transform:translateX(0)} }
+
+.panel-hdr {
+  padding: 28px 28px 20px;
+  border-bottom: 1px solid var(--border);
+  position: relative; overflow: hidden;
+  background: linear-gradient(135deg, rgba(101,28,242,0.1), transparent);
+}
+.panel-hdr-wave {
+  position: absolute; bottom: 0; right: 0;
+  width: 160px; height: 80px; opacity: .12; pointer-events: none;
+}
+.panel-badge {
+  font-family: 'Orbitron', monospace;
+  font-size: 8px; letter-spacing: .25em;
+  font-weight: 700; margin-bottom: 8px; display: block;
+}
+.panel-name {
+  font-family: 'Orbitron', monospace;
+  font-size: 15px; font-weight: 800;
+  color: var(--white); letter-spacing: .05em; line-height: 1.4;
+  position: relative; z-index: 1;
+}
+
+.panel-body { padding: 20px 28px; display: flex; flex-direction: column; gap: 10px; }
+
+.acc { border-radius: 10px; overflow: hidden; }
+.acc-hdr {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 14px; cursor: none;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 10px; transition: border-color .2s; user-select: none;
+}
+.acc-hdr.open { border-radius: 10px 10px 0 0; border-bottom-color: transparent; }
+.acc-hdr:hover { border-color: var(--border-bright); }
+.acc-ico { font-size: 13px; flex-shrink: 0; }
+.acc-lbl {
+  font-family: 'Orbitron', monospace;
+  font-size: 9px; letter-spacing: .18em; color: var(--purple);
+  font-weight: 700; flex: 1; text-transform: uppercase;
+}
+.acc-chev { font-size: 9px; color: var(--text-muted); transition: transform .2s; }
+.acc-hdr.open .acc-chev { transform: rotate(180deg); }
+.acc-body {
+  display: none; padding: 14px 16px;
+  background: var(--surface3);
+  border: 1px solid var(--border); border-top: none;
+  border-radius: 0 0 10px 10px;
+  font-size: 13px; line-height: 1.8; color: var(--text-muted);
+}
+.acc-body.open { display: block; }
+.acc-body p { margin-bottom: 10px; }
+.acc-body p:last-child { margin-bottom: 0; }
+.acc-body strong { color: var(--text); font-weight: 600; }
+
+.quote-box {
+  border-left: 3px solid var(--purple); padding: 12px 14px;
+  background: rgba(101,28,242,0.08); border-radius: 0 8px 8px 0;
+  font-style: italic; font-size: 13px; line-height: 1.8; color: var(--text);
+}
+.pitch-box {
+  border-left: 3px solid var(--orange); padding: 12px 14px;
+  background: rgba(240,140,0,0.06); border-radius: 0 8px 8px 0;
+  font-size: 13px; line-height: 1.8; color: var(--text);
+}
+.obj-q { font-weight: 700; color: var(--white); display: block; margin-bottom: 8px; font-size: 13px; }
+.obj-a { color: var(--text-muted); font-size: 13px; line-height: 1.8; }
+
+/* ── PANEL SWAP ANIMATION ── */
+@keyframes panelSwap {
+  0%   { opacity:1; transform:translateX(0); }
+  40%  { opacity:0; transform:translateX(-18px); }
+  60%  { opacity:0; transform:translateX(18px); }
+  100% { opacity:1; transform:translateX(0); }
+}
+.panel-content.swapping { animation: panelSwap .35s ease; }
+
+/* ── PREMIUM MODAL ── */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 500;
+  background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity .3s ease;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal-box {
+  background: var(--surface2);
+  border: 1px solid var(--border-bright);
+  border-radius: 20px;
+  padding: 40px 36px;
+  max-width: 620px; width: 90%;
+  position: relative;
+  transform: translateY(32px) scale(0.96);
+  transition: transform .35s cubic-bezier(0.16,1,0.3,1);
+  box-shadow: 0 40px 100px rgba(101,28,242,0.3);
+}
+.modal-overlay.open .modal-box { transform: translateY(0) scale(1); }
+.modal-close {
+  position: absolute; top: 16px; right: 20px;
+  font-size: 22px; color: var(--text-muted);
+  cursor: none; background: none; border: none;
+  transition: color .2s;
+}
+.modal-close:hover { color: var(--white); }
+.modal-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 14px; border-radius: 20px;
+  border: 1px solid rgba(168,85,247,0.5);
+  background: rgba(168,85,247,0.1);
+  font-family: 'Orbitron', monospace;
+  font-size: 9px; letter-spacing: .2em; color: #a855f7;
+  margin-bottom: 20px;
+}
+.modal-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 22px; font-weight: 900;
+  color: var(--white); letter-spacing: .04em;
+  line-height: 1.3; margin-bottom: 12px;
+}
+.modal-title span { color: var(--purple); }
+.modal-sub {
+  font-size: 14px; color: var(--text-muted);
+  line-height: 1.7; margin-bottom: 28px;
+}
+.modal-features {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px; margin-bottom: 28px;
+}
+.modal-feat {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 14px; border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface3);
+  transition: border-color .2s;
+}
+.modal-feat:hover { border-color: rgba(168,85,247,0.4); }
+.modal-feat-icon { font-size: 18px; flex-shrink: 0; }
+.modal-feat-text { font-size: 12px; }
+.modal-feat-name { color: var(--white); font-weight: 600; display: block; margin-bottom: 2px; }
+.modal-feat-sub { color: var(--text-muted); font-size: 11px; }
+.modal-cta {
+  width: 100%; padding: 14px;
+  background: linear-gradient(135deg, #7f1def, #4418b2);
+  border: none; border-radius: 10px;
+  font-family: 'Orbitron', monospace;
+  font-size: 12px; font-weight: 700; letter-spacing: .18em;
+  color: var(--white); cursor: none;
+  transition: all .22s; position: relative; overflow: hidden;
+}
+.modal-cta:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(101,28,242,0.45); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  .main { grid-template-columns: 1fr; }
+  .panel-col { position: relative; top: 0; height: auto; border-top: 1px solid var(--border); }
+  .panel-empty { min-height: 200px; padding: 32px 20px; }
+  .navbar { padding: 0 16px; }
+  .hero { padding: 60px 20px 48px; }
+  .stats { flex-wrap: wrap; }
+  .stat { min-width: 50%; }
+  .map-col { padding: 20px 16px; }
+  .modal-features { grid-template-columns: 1fr; }
+  .nav-logo-img { width: 160px; height: 38px; }
+  .hero-title { font-size: 32px; }
+}
+@media (max-width: 560px) {
+  .nav-tabs { display: none; }
+  .hero-cta { flex-direction: column; align-items: stretch; }
+  .btn-primary, .btn-ghost { text-align: center; }
+  .nodes { flex-direction: column; }
+  .node { min-width: unset; }
+}
+
+/* ── FOOTER ── */
+.footer {
+  border-top: 1px solid var(--border); padding: 32px 40px;
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface);
+}
+.footer-brand {
+  font-family: 'Orbitron', monospace;
+  font-size: 13px; font-weight: 700; letter-spacing: .18em; color: var(--text-muted);
+}
+.footer-brand span { color: var(--purple); }
+.footer-copy { font-size: 12px; color: var(--text-muted); letter-spacing: .08em; }
 </style>
+</head>
+<body>
 
+<!-- CURSOR -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+
+<!-- CANVAS -->
 <canvas id="bg-canvas"></canvas>
 
+<!-- INTRO -->
+<div id="intro">
+  <div class="intro-symbol">
+    <div class="intro-ring"></div>
+    <div class="intro-ring2"></div>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="805 440 320 230">
+      <path fill="#fff" d="M1079.80884,462.01372h0a1.45307,1.45307,0,1,0-1.95936-2.14628h-.00018c-2.23063,1.273-4.49475,2.49207-6.6861,3.82965-10.02531,6.11762-19.53771,13.35117-30.14763,18.17891-20.62155,9.38335-33.54469,4.39148-44.63455-15.15517-8.63933-15.22672-17.29024-30.45625-26.355-45.43116-5.5942-9.24167-13.00661-9.29988-19.43338-.65932a84.33733,84.33733,0,0,0-5.0578,8.19307q-60.949,105.26069-121.8569,210.54522c-2.76737,4.785-5.43656,9.62743-8.51869,15.22041a5.9439,5.9439,0,0,0,5.70327,8.78785c.939-.07785,1.82066-.17394,2.69724-.303C866.6281,656.73253,904.17552,638.689,935.1629,608.218c46.61232-45.83587,92.60986-92.296,138.80713-138.552C1076.21749,467.41592,1077.876,464.57805,1079.80884,462.01372Z"/>
+      <path fill="#fff" d="M1105.65548,655.94556c-.5655-1.10822-1.12627-2.16523-1.72019-3.2033-10.4649-18.289-20.70641-36.71485-31.57357-54.76331-13.53687-22.48271-11.53735-44.06132,2.32286-65.43793a79.7163,79.7163,0,0,0,4.27417-8.17132.88772.88772,0,0,0-.69071-1.28427c-2.9678-.27425-4.76392.26724-5.94648,1.43086-13.24105,13.03344-27.3422,25.38161-39.12521,39.63619-7.01735,8.48976-13.38993,19.63152-14.79606,30.27458-6.55705,49.63045,31.7,77.72928,82.87862,70.07419A5.93954,5.93954,0,0,0,1105.65548,655.94556Z"/>
+    </svg>
+  </div>
+  <div class="intro-wordmark">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="502 457 911 171">
+      <path fill="#e5e5e5" d="M918.536,525.24633H859.12581v-16.9576h76.83581V491.5646H837.95773V541.97h74.965a6.12973,6.12973,0,0,1,4.61931,1.63739,5.81868,5.81868,0,0,1,1.57876,4.21022v5.37963a5.69863,5.69863,0,0,1-1.63739,4.21022,6.16241,6.16241,0,0,1-4.56068,1.63739h-74.965v16.72362H918.536a23.48783,23.48783,0,0,0,9.82384-1.87138,19.03223,19.03223,0,0,0,6.72467-4.97,20.03482,20.03482,0,0,0,3.8595-6.95866,25.69979,25.69979,0,0,0,1.22779-7.83573v-7.36775q0-9.588-5.14565-15.55419Q929.87848,525.24634,918.536,525.24633Z"/>
+      <polygon fill="#e5e5e5" points="1019.463 541.969 1071.562 541.969 1071.562 525.244 998.297 525.244 998.297 575.772 1096.534 575.772 1096.534 559.046 1019.463 559.046 1019.463 541.969"/>
+      <rect fill="#e5e5e5" x="998.29721" y="491.5677" width="98.23658" height="16.71845"/>
+      <path fill="#e5e5e5" d="M1124.94978,493.6116a26.299,26.299,0,0,0-13.74144,13.74118,24.81346,24.81346,0,0,0-2.04674,10.05783v32.74578a24.22061,24.22061,0,0,0,2.10511,10.05783,26.03,26.03,0,0,0,5.67224,8.12808,27.0075,27.0075,0,0,0,8.18645,5.438,24.41616,24.41616,0,0,0,9.76547,1.98812h79.75962V559.0448h-76.83607a7.54409,7.54409,0,0,1-5.32127-2.33884,7.28265,7.28265,0,0,1-2.16373-5.26341V515.77322a7.28629,7.28629,0,0,1,2.16373-5.26239,7.139,7.139,0,0,1,5.32127-2.2221h76.83607V491.5646h-79.75962A24.53924,24.53924,0,0,0,1124.94978,493.6116Z"/>
+      <path fill="#e5e5e5" d="M1331.95107,499.16634a26.46813,26.46813,0,0,0-8.18645-5.55474,24.5448,24.5448,0,0,0-9.94057-2.047h-60.22919a24.53953,24.53953,0,0,0-9.941,2.047,26.13823,26.13823,0,0,0-13.74144,13.79955,24.93707,24.93707,0,0,0-2.04674,9.99946v32.62905a24.80077,24.80077,0,0,0,2.04674,10.05731,26.43073,26.43073,0,0,0,5.555,8.18644,25.622,25.622,0,0,0,8.18645,5.49689,25.12869,25.12869,0,0,0,9.941,1.98812h60.22919a25.13409,25.13409,0,0,0,9.94057-1.98812,25.63033,25.63033,0,0,0,8.18645-5.49689,26.45077,26.45077,0,0,0,5.555-8.18644,24.82022,24.82022,0,0,0,2.04674-10.05731V517.41061a24.957,24.957,0,0,0-2.04674-9.99946A26.2765,26.2765,0,0,0,1331.95107,499.16634Zm-13.44935,52.27621a7.19412,7.19412,0,0,1-2.22184,5.26341,7.75418,7.75418,0,0,1-5.37976,2.33884h-54.38158a7.54486,7.54486,0,0,1-5.3214-2.33884,7.28344,7.28344,0,0,1-2.16347-5.26341V515.77322a7.28708,7.28708,0,0,1,2.16347-5.26239,7.13966,7.13966,0,0,1,5.3214-2.2221h54.38158a7.33272,7.33272,0,0,1,5.37976,2.2221,7.19772,7.19772,0,0,1,2.22184,5.26239Z"/>
+      <polygon fill="#e5e5e5" points="802.131 530.119 789.599 502.421 784.301 490.706 760.155 490.706 741.673 530.119 741.625 530.119 730.4 554.937 720.453 576.946 744.606 576.946 754.56 554.937 765.778 530.119 765.723 530.119 771.797 516.441 771.885 516.635 777.53 529.116 777.985 530.119 789.202 554.937 769.191 554.937 759.237 576.946 823.303 576.946 813.356 554.937 802.131 530.119"/>
+      <path fill="#e5e5e5" d="M1381.73994,490.70613c-10.55847-.0062-19.73962,8.22-19.74207,19.13322-.00232,10.84294,9.09,19.15542,19.73936,19.13115,10.90106-.00465,19.72813-8.55577,19.73394-19.11876C1401.47711,499.1808,1392.50361,490.71233,1381.73994,490.70613Zm.055,34.36252a15.23474,15.23474,0,1,1,15.64614-15.44211A15.48152,15.48152,0,0,1,1381.795,525.06865Z"/>
+      <path fill="#e5e5e5" d="M1387.41775,512.1787a.17954.17954,0,0,0-.20352.1281.61249.61249,0,0,1-.04041.08523,6.08518,6.08518,0,0,1-6.65908,3.18491,5.85819,5.85819,0,0,1-4.703-6.89513,6.01522,6.01522,0,0,1,6.95995-4.60743,5.89731,5.89731,0,0,1,4.31791,3.05216c.03073.05424.05992.10951.0891.16271h5.29441a10.96377,10.96377,0,0,0-11.2226-8.174,10.73644,10.73644,0,1,0,11.26057,13.07693c-.03849-.00362-.07645-.01085-.11429-.01085Q1389.90722,512.18052,1387.41775,512.1787Z"/>
+      <path fill="#651cf2" d="M664.493,499.70954v84.9354a30.5085,30.5085,0,0,1-30.51437,30.50393H549.04294a30.50811,30.50811,0,0,1-30.51411-30.50393v-84.9354a30.51735,30.51735,0,0,1,30.51411-30.51437H633.9786A30.51774,30.51774,0,0,1,664.493,499.70954Z"/>
+      <path fill="#e5e5e5" d="M637.81039,511.94454h0a.56321.56321,0,1,0-.75945-.8319h-.00007c-.86459.49343-1.74216.96593-2.59153,1.48437-3.88581,2.37119-7.57282,5.17492-11.68522,7.04615-7.99291,3.637-13.00192,1.70214-17.30035-5.87414-3.34861-5.90188-6.7017-11.80484-10.21519-17.60912-2.16831-3.58207-5.04136-3.60463-7.53237-.25555A32.68884,32.68884,0,0,0,585.7658,499.08Q562.142,539.879,538.53407,580.6873c-1.07263,1.85465-2.10721,3.7316-3.30184,5.89943a2.30386,2.30386,0,0,0,2.21059,3.40618c.364-.03018.70568-.06743,1.04544-.11745a76.00438,76.00438,0,0,0,43.25737-21.26214c18.06693-17.766,35.89558-35.77392,53.80164-53.70275A27.19506,27.19506,0,0,0,637.81039,511.94454Z"/>
+      <path fill="#e5e5e5" d="M647.82855,587.11252c-.21919-.42955-.43655-.83924-.66675-1.2416-4.0562-7.08883-8.0258-14.23068-12.23792-21.22626-5.24689-8.7143-4.47187-17.07817.90035-25.36374a30.89718,30.89718,0,0,0,1.65666-3.1672.34408.34408,0,0,0-.26771-.49778,2.72315,2.72315,0,0,0-2.30486.5546c-5.13223,5.05176-10.59783,9.83791-15.16493,15.363-2.71992,3.29063-5.18994,7.60918-5.735,11.73443-2.54152,19.23676,12.28692,30.12787,32.12375,27.16075A2.30216,2.30216,0,0,0,647.82855,587.11252Z"/>
+    </svg>
+  </div>
+  <div class="intro-sub">INICIALIZANDO ECOSSISTEMA IA</div>
+  <div class="intro-bar"><div class="intro-bar-fill"></div></div>
+</div>
+
+<!-- APP -->
 <div class="app">
-  <div class="hdr">
-    <div class="hdr-top">
-      <!-- LOGO CORRETA A5 ECO -->
-      <div class="logo-wrap">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
-          <path fill="#651cf2" d="M1148.29225,430.44767v219.1316a78.7113,78.7113,0,0,1-78.72645,78.69952H850.43352a78.71029,78.71029,0,0,1-78.72577-78.69952V430.44767a78.73414,78.73414,0,0,1,78.72577-78.72646H1069.5658A78.73515,78.73515,0,0,1,1148.29225,430.44767Z"/>
-          <path fill="#e5e5e5" d="M1079.45175,462.01372h0a1.45307,1.45307,0,1,0-1.95937-2.14628h-.00017c-2.23064,1.273-4.49476,2.49207-6.68611,3.82965-10.02531,6.11762-19.53771,13.35117-30.14763,18.17891-20.62155,9.38335-33.54469,4.39148-44.63455-15.15517-8.63933-15.22672-17.29024-30.45625-26.355-45.43116-5.5942-9.24167-13.00661-9.29988-19.43338-.65932a84.33733,84.33733,0,0,0-5.0578,8.19307q-60.949,105.26069-121.8569,210.54522c-2.76737,4.785-5.43656,9.62743-8.51869,15.22041a5.9439,5.9439,0,0,0,5.70327,8.78785c.939-.07785,1.82066-.17394,2.69724-.303C866.271,656.73253,903.81842,638.689,934.8058,608.218c46.61232-45.83587,92.60986-92.296,138.80713-138.552C1075.8604,467.41592,1077.51886,464.57805,1079.45175,462.01372Z"/>
-          <path fill="#e5e5e5" d="M1105.29838,655.94556c-.5655-1.10822-1.12627-2.16523-1.72019-3.2033-10.4649-18.289-20.70641-36.71485-31.57357-54.76331-13.53687-22.48271-11.53735-44.06132,2.32286-65.43793a79.7163,79.7163,0,0,0,4.27417-8.17132.88772.88772,0,0,0-.69071-1.28427c-2.9678-.27425-4.76392.26724-5.94648,1.43086-13.241,13.03344-27.3422,25.38161-39.12521,39.63619-7.01735,8.48976-13.38993,19.63152-14.79606,30.27458-6.55705,49.63045,31.7,77.72928,82.87862,70.07419A5.93954,5.93954,0,0,0,1105.29838,655.94556Z"/>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <a class="nav-logo">
+      <div class="nav-logo-img">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="502 457 911 171">
+          <path fill="#e5e5e5" d="M918.536,525.24633H859.12581v-16.9576h76.83581V491.5646H837.95773V541.97h74.965a6.12973,6.12973,0,0,1,4.61931,1.63739,5.81868,5.81868,0,0,1,1.57876,4.21022v5.37963a5.69863,5.69863,0,0,1-1.63739,4.21022,6.16241,6.16241,0,0,1-4.56068,1.63739h-74.965v16.72362H918.536a23.48783,23.48783,0,0,0,9.82384-1.87138,19.03223,19.03223,0,0,0,6.72467-4.97,20.03482,20.03482,0,0,0,3.8595-6.95866,25.69979,25.69979,0,0,0,1.22779-7.83573v-7.36775q0-9.588-5.14565-15.55419Q929.87848,525.24634,918.536,525.24633Z"/>
+          <polygon fill="#e5e5e5" points="1019.463 541.969 1071.562 541.969 1071.562 525.244 998.297 525.244 998.297 575.772 1096.534 575.772 1096.534 559.046 1019.463 559.046 1019.463 541.969"/>
+          <rect fill="#e5e5e5" x="998.29721" y="491.5677" width="98.23658" height="16.71845"/>
+          <path fill="#e5e5e5" d="M1124.94978,493.6116a26.299,26.299,0,0,0-13.74144,13.74118,24.81346,24.81346,0,0,0-2.04674,10.05783v32.74578a24.22061,24.22061,0,0,0,2.10511,10.05783,26.03,26.03,0,0,0,5.67224,8.12808,27.0075,27.0075,0,0,0,8.18645,5.438,24.41616,24.41616,0,0,0,9.76547,1.98812h79.75962V559.0448h-76.83607a7.54409,7.54409,0,0,1-5.32127-2.33884,7.28265,7.28265,0,0,1-2.16373-5.26341V515.77322a7.28629,7.28629,0,0,1,2.16373-5.26239,7.139,7.139,0,0,1,5.32127-2.2221h76.83607V491.5646h-79.75962A24.53924,24.53924,0,0,0,1124.94978,493.6116Z"/>
+          <path fill="#e5e5e5" d="M1331.95107,499.16634a26.46813,26.46813,0,0,0-8.18645-5.55474,24.5448,24.5448,0,0,0-9.94057-2.047h-60.22919a24.53953,24.53953,0,0,0-9.941,2.047,26.13823,26.13823,0,0,0-13.74144,13.79955,24.93707,24.93707,0,0,0-2.04674,9.99946v32.62905a24.80077,24.80077,0,0,0,2.04674,10.05731,26.43073,26.43073,0,0,0,5.555,8.18644,25.622,25.622,0,0,0,8.18645,5.49689,25.12869,25.12869,0,0,0,9.941,1.98812h60.22919a25.13409,25.13409,0,0,0,9.94057-1.98812,25.63033,25.63033,0,0,0,8.18645-5.49689,26.45077,26.45077,0,0,0,5.555-8.18644,24.82022,24.82022,0,0,0,2.04674-10.05731V517.41061a24.957,24.957,0,0,0-2.04674-9.99946A26.2765,26.2765,0,0,0,1331.95107,499.16634Zm-13.44935,52.27621a7.19412,7.19412,0,0,1-2.22184,5.26341,7.75418,7.75418,0,0,1-5.37976,2.33884h-54.38158a7.54486,7.54486,0,0,1-5.3214-2.33884,7.28344,7.28344,0,0,1-2.16347-5.26341V515.77322a7.28708,7.28708,0,0,1,2.16347-5.26239,7.13966,7.13966,0,0,1,5.3214-2.2221h54.38158a7.33272,7.33272,0,0,1,5.37976,2.2221,7.19772,7.19772,0,0,1,2.22184,5.26239Z"/>
+          <polygon fill="#e5e5e5" points="802.131 530.119 789.599 502.421 784.301 490.706 760.155 490.706 741.673 530.119 741.625 530.119 730.4 554.937 720.453 576.946 744.606 576.946 754.56 554.937 765.778 530.119 765.723 530.119 771.797 516.441 771.885 516.635 777.53 529.116 777.985 530.119 789.202 554.937 769.191 554.937 759.237 576.946 823.303 576.946 813.356 554.937 802.131 530.119"/>
+          <path fill="#e5e5e5" d="M1381.73994,490.70613c-10.55847-.0062-19.73962,8.22-19.74207,19.13322-.00232,10.84294,9.09,19.15542,19.73936,19.13115,10.90106-.00465,19.72813-8.55577,19.73394-19.11876C1401.47711,499.1808,1392.50361,490.71233,1381.73994,490.70613Zm.055,34.36252a15.23474,15.23474,0,1,1,15.64614-15.44211A15.48152,15.48152,0,0,1,1381.795,525.06865Z"/>
+          <path fill="#e5e5e5" d="M1387.41775,512.1787a.17954.17954,0,0,0-.20352.1281.61249.61249,0,0,1-.04041.08523,6.08518,6.08518,0,0,1-6.65908,3.18491,5.85819,5.85819,0,0,1-4.703-6.89513,6.01522,6.01522,0,0,1,6.95995-4.60743,5.89731,5.89731,0,0,1,4.31791,3.05216c.03073.05424.05992.10951.0891.16271h5.29441a10.96377,10.96377,0,0,0-11.2226-8.174,10.73644,10.73644,0,1,0,11.26057,13.07693c-.03849-.00362-.07645-.01085-.11429-.01085Q1389.90722,512.18052,1387.41775,512.1787Z"/>
+          <path fill="#651cf2" d="M664.493,499.70954v84.9354a30.5085,30.5085,0,0,1-30.51437,30.50393H549.04294a30.50811,30.50811,0,0,1-30.51411-30.50393v-84.9354a30.51735,30.51735,0,0,1,30.51411-30.51437H633.9786A30.51774,30.51774,0,0,1,664.493,499.70954Z"/>
+          <path fill="#e5e5e5" d="M637.81039,511.94454h0a.56321.56321,0,1,0-.75945-.8319h-.00007c-.86459.49343-1.74216.96593-2.59153,1.48437-3.88581,2.37119-7.57282,5.17492-11.68522,7.04615-7.99291,3.637-13.00192,1.70214-17.30035-5.87414-3.34861-5.90188-6.7017-11.80484-10.21519-17.60912-2.16831-3.58207-5.04136-3.60463-7.53237-.25555A32.68884,32.68884,0,0,0,585.7658,499.08Q562.142,539.879,538.53407,580.6873c-1.07263,1.85465-2.10721,3.7316-3.30184,5.89943a2.30386,2.30386,0,0,0,2.21059,3.40618c.364-.03018.70568-.06743,1.04544-.11745a76.00438,76.00438,0,0,0,43.25737-21.26214c18.06693-17.766,35.89558-35.77392,53.80164-53.70275A27.19506,27.19506,0,0,0,637.81039,511.94454Z"/>
+          <path fill="#e5e5e5" d="M647.82855,587.11252c-.21919-.42955-.43655-.83924-.66675-1.2416-4.0562-7.08883-8.0258-14.23068-12.23792-21.22626-5.24689-8.7143-4.47187-17.07817.90035-25.36374a30.89718,30.89718,0,0,0,1.65666-3.1672.34408.34408,0,0,0-.26771-.49778,2.72315,2.72315,0,0,0-2.30486.5546c-5.13223,5.05176-10.59783,9.83791-15.16493,15.363-2.71992,3.29063-5.18994,7.60918-5.735,11.73443-2.54152,19.23676,12.28692,30.12787,32.12375,27.16075A2.30216,2.30216,0,0,0,647.82855,587.11252Z"/>
         </svg>
       </div>
-      <div class="brand">
-        <div class="brand-name">A5 ECO©</div>
-        <div class="brand-sub">ECOSSISTEMA IA · MAPA DE VENDAS</div>
-      </div>
-      <div class="hdr-title">24/7 SEM CANSAR<br>INTELIGÊNCIA ATIVA</div>
+    </a>
+    <div class="nav-tabs" id="nav-tabs"></div>
+    <div class="nav-badge">
+      <div class="nav-badge-dot"></div>
+      SISTEMA ATIVO · 16 MÓDULOS
     </div>
-    <div class="nav" id="nav"></div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-glow"></div>
+    <div class="hero-label"><div class="hero-label-dot"></div>ECOSSISTEMA IA · 24/7 SEM CANSAR</div>
+    <h1 class="hero-title">
+      Vender mais começa com<br><span>estruturar melhor.</span>
+    </h1>
+    <p class="hero-sub">Mapa completo das funcionalidades do Ecossistema IA A5 ECO. Clique em qualquer módulo para ver o argumento de venda, pitch e como quebrar objeções.</p>
+    <div class="hero-cta">
+      <button class="btn-primary" onclick="document.querySelector('.main').scrollIntoView({behavior:'smooth'})">EXPLORAR MÓDULOS →</button>
+      <button class="btn-ghost" onclick="document.getElementById('modal-premium').classList.add('open')">ECOSSISTEMA PREMIUM</button>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat"><div class="stat-num">16<span>+</span></div><div class="stat-label">Funcionalidades</div></div>
+    <div class="stat"><div class="stat-num"><span>24</span>/7</div><div class="stat-label">Operação Ativa</div></div>
+    <div class="stat"><div class="stat-num">100<span>%</span></div><div class="stat-label">Leads Registrados</div></div>
+    <div class="stat"><div class="stat-num"><span>0</span></div><div class="stat-label">Leads Esquecidos</div></div>
   </div>
 
+  <!-- MAIN SPLIT -->
   <div class="main">
+
+    <!-- MAP -->
     <div class="map-col" id="map-col"></div>
-    <div class="panel-col" id="panel-col">
-      <div class="panel-empty" id="panel-empty">
-        <div class="panel-empty-icon">
-          <svg viewBox="0 0 1920 1080" width="36" height="36" xmlns="http://www.w3.org/2000/svg">
+
+    <!-- PANEL -->
+    <div class="panel-col">
+      <div id="panel-empty" class="panel-empty">
+        <div class="panel-empty-logo">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="513 463 157 158">
             <path fill="#651cf2" d="M1148.29225,430.44767v219.1316a78.7113,78.7113,0,0,1-78.72645,78.69952H850.43352a78.71029,78.71029,0,0,1-78.72577-78.69952V430.44767a78.73414,78.73414,0,0,1,78.72577-78.72646H1069.5658A78.73515,78.73515,0,0,1,1148.29225,430.44767Z"/>
             <path fill="#e5e5e5" d="M1079.45175,462.01372h0a1.45307,1.45307,0,1,0-1.95937-2.14628h-.00017c-2.23064,1.273-4.49476,2.49207-6.68611,3.82965-10.02531,6.11762-19.53771,13.35117-30.14763,18.17891-20.62155,9.38335-33.54469,4.39148-44.63455-15.15517-8.63933-15.22672-17.29024-30.45625-26.355-45.43116-5.5942-9.24167-13.00661-9.29988-19.43338-.65932a84.33733,84.33733,0,0,0-5.0578,8.19307q-60.949,105.26069-121.8569,210.54522c-2.76737,4.785-5.43656,9.62743-8.51869,15.22041a5.9439,5.9439,0,0,0,5.70327,8.78785c.939-.07785,1.82066-.17394,2.69724-.303C866.271,656.73253,903.81842,638.689,934.8058,608.218c46.61232-45.83587,92.60986-92.296,138.80713-138.552C1075.8604,467.41592,1077.51886,464.57805,1079.45175,462.01372Z"/>
             <path fill="#e5e5e5" d="M1105.29838,655.94556c-.5655-1.10822-1.12627-2.16523-1.72019-3.2033-10.4649-18.289-20.70641-36.71485-31.57357-54.76331-13.53687-22.48271-11.53735-44.06132,2.32286-65.43793a79.7163,79.7163,0,0,0,4.27417-8.17132.88772.88772,0,0,0-.69071-1.28427c-2.9678-.27425-4.76392.26724-5.94648,1.43086-13.241,13.03344-27.3422,25.38161-39.12521,39.63619-7.01735,8.48976-13.38993,19.63152-14.79606,30.27458-6.55705,49.63045,31.7,77.72928,82.87862,70.07419A5.93954,5.93954,0,0,0,1105.29838,655.94556Z"/>
           </svg>
         </div>
-        <div class="panel-empty-title">SELECIONE UM NÓ</div>
-        <div class="panel-empty-sub">Clique em qualquer funcionalidade<br>para ativar o painel de inteligência<br>comercial completo</div>
+        <div class="panel-empty-title">SELECIONE UM MÓDULO</div>
+        <div class="panel-empty-sub">Clique em qualquer funcionalidade para ativar o painel de inteligência comercial completo com argumentos de venda e quebra de objeções.</div>
       </div>
-      <div class="panel-content" id="panel-content"></div>
+      <div id="panel-content" class="panel-content"></div>
+    </div>
+
+  </div><!-- /main -->
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer-brand">A5 <span>ECO</span>© — ECOSSISTEMA INTELIGENTE</div>
+    <div class="footer-copy">ESTRATÉGIA · PROCESSO · EXECUÇÃO · 2026</div>
+  </footer>
+
+  <!-- PREMIUM MODAL -->
+  <div class="modal-overlay" id="modal-premium" onclick="closeModal(event)">
+    <div class="modal-box">
+      <button class="modal-close" onclick="document.getElementById('modal-premium').classList.remove('open')">✕</button>
+      <div class="modal-badge">✦ EXPANSÃO PREMIUM / PLUS</div>
+      <div class="modal-title">Desbloqueie o nível<br><span>mais alto do ecossistema.</span></div>
+      <div class="modal-sub">As funcionalidades Premium transformam o ecossistema de reativo em proativo — a IA para de esperar o lead chegar e começa a ir atrás.</div>
+      <div class="modal-features">
+        <div class="modal-feat">
+          <span class="modal-feat-icon">🔍</span>
+          <div class="modal-feat-text">
+            <span class="modal-feat-name">BDR IA</span>
+            <span class="modal-feat-sub">Prospecção ativa via LinkedIn e site com mensagem hiper-personalizada</span>
+          </div>
+        </div>
+        <div class="modal-feat">
+          <span class="modal-feat-icon">🔄</span>
+          <div class="modal-feat-text">
+            <span class="modal-feat-name">Cadência Inteligente</span>
+            <span class="modal-feat-sub">Follow-up com valor a cada contato — não cansa, não desiste</span>
+          </div>
+        </div>
+        <div class="modal-feat">
+          <span class="modal-feat-icon">📆</span>
+          <div class="modal-feat-text">
+            <span class="modal-feat-name">Agente de Agendamento</span>
+            <span class="modal-feat-sub">Qualifica, cria urgência, trava horário e gera briefing no CRM</span>
+          </div>
+        </div>
+        <div class="modal-feat">
+          <span class="modal-feat-icon">📡</span>
+          <div class="modal-feat-text">
+            <span class="modal-feat-name">Multicanal</span>
+            <span class="modal-feat-sub">Instagram, Facebook, WhatsApp e Webchat em um único agente</span>
+          </div>
+        </div>
+        <div class="modal-feat">
+          <span class="modal-feat-icon">🎙</span>
+          <div class="modal-feat-text">
+            <span class="modal-feat-name">Áudio IA (ElevenLabs)</span>
+            <span class="modal-feat-sub">Voz humanizada com entonação real — proximidade que converte</span>
+          </div>
+        </div>
+        <div class="modal-feat">
+          <span class="modal-feat-icon">🧮</span>
+          <div class="modal-feat-text">
+            <span class="modal-feat-name">Cálculos em Tempo Real</span>
+            <span class="modal-feat-sub">Orçamentos, ROI e simulações diretamente na conversa</span>
+          </div>
+        </div>
+      </div>
+      <button class="modal-cta" onclick="document.getElementById('modal-premium').classList.remove('open');document.getElementById('layer-premium')?.scrollIntoView({behavior:'smooth'})">
+        VER MÓDULOS PREMIUM NO MAPA →
+      </button>
     </div>
   </div>
 
-  <div class="status-bar">
-    <div class="status-item"><div class="status-dot"></div><span>SISTEMA ATIVO</span></div>
-    <div class="status-divider"></div>
-    <div class="status-item"><span>FUNCIONALIDADES: 16</span></div>
-    <div class="status-divider"></div>
-    <div class="status-item"><span>A5 ECO© · ECOSSISTEMA IA</span></div>
-  </div>
-</div>
+</div><!-- /app -->
 
 <script>
-const canvas=document.getElementById('bg-canvas');
-const ctx=canvas.getContext('2d');
-let W,H,particles=[];
-function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight}
-resize();window.addEventListener('resize',resize);
-class Particle{
-  constructor(){this.reset()}
-  reset(){this.x=Math.random()*W;this.y=Math.random()*H;this.vx=(Math.random()-.5)*.4;this.vy=(Math.random()-.5)*.4;this.r=Math.random()*1.5+.5;this.maxLife=Math.random()*200+100;this.age=0;this.col=Math.random()>.5?'101,28,242':'127,29,239'}
-  update(){this.x+=this.vx;this.y+=this.vy;this.age++;if(this.age>this.maxLife||this.x<0||this.x>W||this.y<0||this.y>H)this.reset()}
-  draw(){const a=Math.sin(this.age/this.maxLife*Math.PI)*.7;ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fillStyle=`rgba(${this.col},${a})`;ctx.fill()}
+// ── CURSOR ──────────────────────────────────────────────
+const cursor = document.getElementById('cursor');
+const cursorRing = document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove', e => { mx=e.clientX; my=e.clientY; cursor.style.left=mx+'px'; cursor.style.top=my+'px'; });
+function animRing(){ rx+=(mx-rx)*.12; ry+=(my-ry)*.12; cursorRing.style.left=rx+'px'; cursorRing.style.top=ry+'px'; requestAnimationFrame(animRing); }
+animRing();
+
+// ── CANVAS PARTICLES ────────────────────────────────────
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let W, H, particles=[];
+function resizeCanvas(){ W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; }
+resizeCanvas(); window.addEventListener('resize', resizeCanvas);
+
+class Particle {
+  constructor(){ this.reset(); this.age=Math.random()*this.maxLife; }
+  reset(){ this.x=Math.random()*W; this.y=Math.random()*H; this.vx=(Math.random()-.5)*.35; this.vy=(Math.random()-.5)*.35; this.r=Math.random()*1.8+.4; this.maxLife=Math.random()*240+120; this.age=0; this.hue=Math.random()>.6?'101,28,242':'127,29,239'; }
+  update(){ this.x+=this.vx; this.y+=this.vy; this.age++; if(this.age>this.maxLife||this.x<0||this.x>W||this.y<0||this.y>H)this.reset(); }
+  draw(){ const a=Math.sin(this.age/this.maxLife*Math.PI)*.65; ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2); ctx.fillStyle=`rgba(${this.hue},${a})`; ctx.fill(); }
 }
-for(let i=0;i<80;i++)particles.push(new Particle());
-function drawConn(){for(let i=0;i<particles.length;i++)for(let j=i+1;j<particles.length;j++){const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<120){ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);ctx.lineTo(particles[j].x,particles[j].y);ctx.strokeStyle=`rgba(101,28,242,${(1-d/120)*.18})`;ctx.lineWidth=.5;ctx.stroke()}}}
-function animCanvas(){ctx.clearRect(0,0,W,H);drawConn();particles.forEach(p=>{p.update();p.draw()});requestAnimationFrame(animCanvas)}
+for(let i=0;i<90;i++) particles.push(new Particle());
+
+function drawConnections(){
+  for(let i=0;i<particles.length;i++){
+    for(let j=i+1;j<particles.length;j++){
+      const dx=particles[i].x-particles[j].x, dy=particles[i].y-particles[j].y;
+      const d=Math.sqrt(dx*dx+dy*dy);
+      if(d<130){ ctx.beginPath(); ctx.moveTo(particles[i].x,particles[i].y); ctx.lineTo(particles[j].x,particles[j].y); ctx.strokeStyle=`rgba(101,28,242,${(1-d/130)*.15})`; ctx.lineWidth=.5; ctx.stroke(); }
+    }
+  }
+}
+function animCanvas(){ ctx.clearRect(0,0,W,H); drawConnections(); particles.forEach(p=>{ p.update(); p.draw(); }); requestAnimationFrame(animCanvas); }
 animCanvas();
 
-const LAYERS=[
-  {id:'recv',num:'01',title:'RECEPÇÃO E PROCESSAMENTO',nodes:[
-    {id:'buffer',tier:'base',cat:'BASE',name:'Cérebro Buffer',sub:'Processamento multimodal de contexto',badge:'BASE DO ECOSSISTEMA',fullName:'Cérebro de Processamento Multimodal (Buffer)',
-     what:`<p><strong>Agrupamento Inteligente de Contexto:</strong> Capacidade de aguardar e consolidar mensagens picadas, fotos e áudios enviados em sequência para processar tudo como uma única solicitação completa.</p><p><strong>Integração de Mídias em Tempo Real:</strong> O agente de IA não apenas lê textos, mas "ouve" áudios e "enxerga" imagens simultaneamente para garantir que a resposta considere todos os detalhes enviados pelo cliente.</p><p><strong>Eficiência Operacional e Redução de Custos:</strong> Otimização do uso de APIs de Inteligência Artificial, evitando respostas duplicadas e reduzindo drasticamente o custo por atendimento ao processar pacotes de informações em vez de mensagens isoladas.</p><p><strong>Transmissão de Contexto Limpo:</strong> Entrega ao time humano ou ao CRM um histórico organizado e resumido, eliminando a confusão de múltiplas notificações para um único problema.</p><p>Isso resolve o "vício" do brasileiro de mandar uma linha por frase.</p>`,
-     arg:`"Sabe quando você tenta conversar com um chatbot e ele responde cada mensagem separada, fora de contexto? Com o Buffer, a IA espera o lead terminar de falar — texto, foto e áudio — e responde tudo de uma vez, como um humano faria. Isso também resolve o vício do brasileiro de mandar uma linha por frase."`,
-     pitch:`Argumento central: consistência total de contexto. O lead pode mandar 5 mensagens seguidas, uma foto e um áudio — a IA processa tudo como uma única solicitação e responde com inteligência completa. Nenhum detalhe se perde.`,
-     obj:`<span class="obj-q">Objeção: "Qualquer chatbot faz isso."</span><span class="obj-a">Chatbots convencionais respondem trigger por trigger. O Buffer consolida múltiplos formatos — áudio, foto, texto — em um único contexto antes de agir. É a diferença entre um atendente que te ouve completamente e um que interrompe a cada frase.</span>`},
-    {id:'tempo',tier:'base',cat:'BASE',name:'Controle de Tempo',sub:'Timeout · Stop for me · Time per characteristic',badge:'BASE DO ECOSSISTEMA',fullName:'Funções de Tempo — Controle de Comportamento',
-     what:`<p><strong>Timeout:</strong> Tempo em que a IA aguarda o cliente mandar todas as suas mensagens para agrupar as informações em um único lugar e responder tudo de uma vez.</p><p><strong>Stop for me:</strong> Tempo de pausa feito pela IA depois que o cliente interfere na conversa. Quando o atendente humano assume, a IA recua automaticamente.</p><p><strong>Sistema de Stop for me Avançado:</strong> Sistema que usa um banco de dados como parâmetro para parar a IA por tempo definitivo fazendo toda a separação de clientes atendidos pela IA ou por HUMANO (que é quando o atendente assume a conversa depois do cliente ser encaminhado).</p><p><strong>Time per characteristic:</strong> Tempo de delay usado para escrever cada característica (letra) da mensagem. O tempo médio que um ser humano leva para digitar cada caractere varia conforme a habilidade, mas para um usuário médio, o intervalo é de aproximadamente 0,36 segundos por caractere.</p>`,
-     arg:`"No WhatsApp do cliente aparece que alguém está digitando. Ela não responde em 0,3 segundos — espera o tempo humano. E quando o vendedor precisa entrar na conversa, um clique pausa a IA. Não tem conflito entre humano e IA."`,
-     pitch:`O Stop for me é o argumento mais forte: mostra que IA e time humano coexistem sem conflito. Um clique pausa, um clique retoma. O delay de 0,36s/caractere é um dado técnico que impressiona — é o tempo real de digitação humana.`,
-     obj:`<span class="obj-q">Objeção: "As pessoas vão perceber que é IA."</span><span class="obj-a">Com o delay de digitação calibrado para velocidade humana e o indicador de "digitando..." no WhatsApp, a maioria dos leads não percebe. A IA se apresenta como assistente — o objetivo é criar uma experiência fluida e profissional.</span>`},
-    {id:'midia',tier:'base',cat:'BASE',name:'Leitura de Mídia',sub:'Áudio · Imagem · Vídeo · Documento',badge:'BASE DO ECOSSISTEMA',fullName:'Mensagens Lidas pelo Agente',
-     what:`<p>O agente lê e interpreta tudo que o lead envia: áudio, imagem, vídeo, documento etc.</p><p>O agente de IA não apenas lê textos, mas "ouve" áudios e "enxerga" imagens simultaneamente para garantir que a resposta considere todos os detalhes enviados pelo cliente.</p><p>Um lead que manda um áudio de 2 minutos explicando sua situação tem a resposta certa — não um pedido para "digitar o que disse".</p>`,
-     arg:`"O lead manda um áudio de 2 minutos explicando a situação dele. A IA transcreve, entende e já responde com a proposta certa. Nenhum lead cai no vácuo porque mandou um áudio em vez de texto."`,
-     pitch:`No Brasil, áudio é o meio de comunicação principal no WhatsApp. Um sistema que não entende áudio perde metade das conversas. Esse é o argumento simples e poderoso.`,
-     obj:`<span class="obj-q">Objeção: "E se o áudio tiver qualidade ruim?"</span><span class="obj-a">O modelo é robusto para áudios do cotidiano. Em casos extremos, a IA pede gentilmente que o lead repita em texto — sem travar o atendimento.</span>`}
+// ── DATA ────────────────────────────────────────────────
+const LAYERS = [
+  { id:'recv', num:'01', title:'RECEPÇÃO E PROCESSAMENTO', nodes:[
+    { id:'buffer', tier:'base', cat:'BASE', name:'Cérebro Buffer', sub:'Processamento multimodal de contexto',
+      badge:'BASE DO ECOSSISTEMA', fullName:'Cérebro de Processamento Multimodal (Buffer)',
+      what:`<p><strong>Agrupamento Inteligente de Contexto:</strong> Capacidade de aguardar e consolidar mensagens picadas, fotos e áudios enviados em sequência para processar tudo como uma única solicitação completa.</p><p><strong>Integração de Mídias em Tempo Real:</strong> O agente de IA não apenas lê textos, mas "ouve" áudios e "enxerga" imagens simultaneamente para garantir que a resposta considere todos os detalhes enviados pelo cliente.</p><p><strong>Eficiência Operacional e Redução de Custos:</strong> Otimização do uso de APIs de Inteligência Artificial, evitando respostas duplicadas e reduzindo drasticamente o custo por atendimento ao processar pacotes de informações em vez de mensagens isoladas.</p><p><strong>Transmissão de Contexto Limpo:</strong> Entrega ao time humano ou ao CRM um histórico organizado e resumido, eliminando a confusão de múltiplas notificações para um único problema. Isso resolve o "vício" do brasileiro de mandar uma linha por frase.</p>`,
+      arg:`"Sabe quando você tenta conversar com um chatbot e ele responde cada mensagem separada, fora de contexto? Com o Buffer, a IA espera o lead terminar de falar — texto, foto e áudio — e responde tudo de uma vez, como um humano faria. Isso também resolve o vício do brasileiro de mandar uma linha por frase."`,
+      pitch:`Argumento central: consistência total de contexto. O lead pode mandar 5 mensagens seguidas, uma foto e um áudio — a IA processa tudo como uma única solicitação e responde com inteligência completa. Nenhum detalhe se perde.`,
+      obj:`<span class="obj-q">Objeção: "Qualquer chatbot faz isso."</span><span class="obj-a">Chatbots convencionais respondem trigger por trigger. O Buffer consolida múltiplos formatos — áudio, foto, texto — em um único contexto antes de agir. É a diferença entre um atendente que te ouve completamente e um que interrompe a cada frase.</span>` },
+    { id:'tempo', tier:'base', cat:'BASE', name:'Controle de Tempo', sub:'Timeout · Stop for me · 0,36s por caractere',
+      badge:'BASE DO ECOSSISTEMA', fullName:'Funções de Tempo — Comportamento Humano',
+      what:`<p><strong>Timeout:</strong> Tempo em que a IA aguarda o cliente mandar todas as suas mensagens para agrupar as informações em um único lugar e responder tudo de uma vez.</p><p><strong>Stop for me:</strong> Tempo de pausa feito pela IA depois que o cliente interfere na conversa. Quando o atendente humano assume, a IA recua automaticamente.</p><p><strong>Sistema de Stop for me Avançado:</strong> Sistema que usa um banco de dados como parâmetro para parar a IA por tempo definitivo fazendo toda a separação de clientes atendidos pela IA ou por HUMANO (que é quando o atendente assume a conversa depois do cliente ser encaminhado).</p><p><strong>Time per characteristic:</strong> Tempo de delay usado para escrever cada caractere da mensagem. O tempo médio que um ser humano leva para digitar cada caractere varia conforme a habilidade, mas para um usuário médio, o intervalo é de aproximadamente 0,36 segundos por caractere.</p>`,
+      arg:`"No WhatsApp do cliente aparece que alguém está digitando. Ela não responde em 0,3 segundos — espera o tempo humano. E quando o vendedor precisa entrar na conversa, um clique pausa a IA. Não tem conflito entre humano e IA."`,
+      pitch:`O Stop for me é o argumento mais forte: mostra que IA e time humano coexistem sem conflito. Um clique pausa, um clique retoma. O delay de 0,36s/caractere é um dado técnico que impressiona — é o tempo real de digitação humana.`,
+      obj:`<span class="obj-q">Objeção: "As pessoas vão perceber que é IA."</span><span class="obj-a">Com o delay de digitação calibrado para velocidade humana e o indicador de "digitando..." no WhatsApp, a maioria dos leads não percebe. A IA se apresenta como assistente — o objetivo é criar uma experiência fluida e profissional.</span>` },
+    { id:'midia', tier:'base', cat:'BASE', name:'Leitura de Mídia', sub:'Áudio · Imagem · Vídeo · Documento',
+      badge:'BASE DO ECOSSISTEMA', fullName:'Mensagens Lidas pelo Agente',
+      what:`<p>O agente lê e interpreta tudo que o lead envia: áudio, imagem, vídeo, documento etc.</p><p>O agente de IA não apenas lê textos, mas "ouve" áudios e "enxerga" imagens simultaneamente para garantir que a resposta considere todos os detalhes enviados pelo cliente.</p><p>Um lead que manda um áudio de 2 minutos explicando sua situação tem a resposta certa — não um pedido para "digitar o que disse".</p>`,
+      arg:`"O lead manda um áudio de 2 minutos explicando a situação dele. A IA transcreve, entende e já responde com a proposta certa. Nenhum lead cai no vácuo porque mandou um áudio em vez de texto."`,
+      pitch:`No Brasil, áudio é o meio de comunicação principal no WhatsApp. Um sistema que não entende áudio perde metade das conversas. Esse é o argumento simples e poderoso.`,
+      obj:`<span class="obj-q">Objeção: "E se o áudio tiver qualidade ruim?"</span><span class="obj-a">O modelo é robusto para áudios do cotidiano. Em casos extremos, a IA pede gentilmente que o lead repita em texto — sem travar o atendimento.</span>` }
   ]},
-  {id:'envio',num:'02',title:'ENVIO HUMANIZADO',nodes:[
-    {id:'funcs-envio',tier:'base',cat:'BASE',name:'Funções no Envio',sub:'Digitação visível · Ver mensagem · Todos os formatos',badge:'BASE DO ECOSSISTEMA',fullName:'Funções no Envio — Presença Humanizada',
-     what:`<p>Envio de imagem, áudio gravado, texto, vídeo, documento.</p><p><strong>Digitação:</strong> No WhatsApp do cliente aparece como se alguém estivesse digitando — o indicador real de digitação fica ativo enquanto a IA processa.</p><p><strong>Ver mensagem:</strong> Aparece para o cliente que a mensagem foi visualizada, criando a sensação de presença e atenção de um atendente real.</p>`,
-     arg:`"No WhatsApp do cliente aparece como se alguém estivesse digitando. Aparece que a mensagem foi lida. Não tem nenhuma diferença visual de uma conversa com um humano real."`,
-     pitch:`A combinação digitação visível + mensagem lida cria a experiência de atendimento presencial no WhatsApp. Isso não é truque — é a forma correta de tratar o lead com respeito ao tempo dele.`,
-     obj:`<span class="obj-q">Objeção: "Isso é enganação do cliente."</span><span class="obj-a">Não — a IA se identifica como assistente quando perguntada diretamente. O que muda é a experiência: fluida, presente, sem demora. É como ter um atendente sempre disponível.</span>`}
+  { id:'envio', num:'02', title:'ENVIO HUMANIZADO', nodes:[
+    { id:'funcs-envio', tier:'base', cat:'BASE', name:'Funções no Envio', sub:'Digitação visível · Ver mensagem · Todos os formatos',
+      badge:'BASE DO ECOSSISTEMA', fullName:'Funções no Envio — Presença Humanizada',
+      what:`<p>Envio de imagem, áudio gravado, texto, vídeo, documento.</p><p><strong>Digitação:</strong> No WhatsApp do cliente aparece como se alguém estivesse digitando — o indicador real de digitação fica ativo enquanto a IA processa.</p><p><strong>Ver mensagem:</strong> Aparece para o cliente que a mensagem foi visualizada, criando a sensação de presença e atenção de um atendente real.</p>`,
+      arg:`"No WhatsApp do cliente aparece como se alguém estivesse digitando. Aparece que a mensagem foi lida. Não tem nenhuma diferença visual de uma conversa com um humano real."`,
+      pitch:`A combinação digitação visível + mensagem lida cria a experiência de atendimento presencial no WhatsApp. Isso não é truque — é a forma correta de tratar o lead com respeito ao tempo dele.`,
+      obj:`<span class="obj-q">Objeção: "Isso é enganação do cliente."</span><span class="obj-a">Não — a IA se identifica como assistente quando perguntada diretamente. O que muda é a experiência: fluida, presente, sem demora. É como ter um atendente sempre disponível.</span>` }
   ]},
-  {id:'qualif',num:'03',title:'QUALIFICAÇÃO E CONDUÇÃO',nodes:[
-    {id:'sdr',tier:'base',cat:'BASE',name:'SDR IA',sub:'Qualificação · Condução estratégica · Gatilhos mentais',badge:'BASE DO ECOSSISTEMA',fullName:'Qualificação — SDR IA',
-     what:`<p><strong>Direcionamento Persuasivo de Funil:</strong> O agente não apenas responde perguntas, mas identifica o momento de compra do lead e utiliza gatilhos mentais para conduzi-lo ativamente até a próxima etapa da jornada.</p><p><strong>Qualificação Dinâmica de Oportunidades:</strong> Extração automática de dados estratégicos durante o diálogo para priorizar leads com maior potencial de fechamento, otimizando o tempo do time comercial.</p><p><strong>Call-to-Action (CTA) Contextualizado:</strong> Sugestão inteligente de agendamentos, links de pagamento ou demonstrações, inseridos no momento exato em que o interesse do cliente atinge o pico.</p>`,
-     arg:`"Você tem hoje um SDR humano que às vezes esquece de perguntar o orçamento, às vezes não segue o script. A IA segue o processo sempre. Todo lead, toda vez, da mesma forma — e ainda identifica quando o cara está quente para comprar."`,
-     pitch:`O argumento da consistência é poderoso: o SDR humano bom entrega resultado no bom dia. A IA entrega resultado todos os dias, 24h, sem variação, sem esquecimento.`,
-     obj:`<span class="obj-q">Objeção: "Meu cliente não vai aceitar falar com IA."</span><span class="obj-a">A IA não se apresenta como robô — se apresenta como assistente. Mais de 70% dos leads completam a qualificação sem questionar. E quando perguntam, ela é transparente e a conversa continua.</span>`},
-    {id:'conversao',tier:'base',cat:'BASE',name:'Inteligência de Conversão',sub:'Momento de compra · CTA no pico de interesse',badge:'BASE DO ECOSSISTEMA',fullName:'Inteligência de Conversão & Condução Estratégica',
-     what:`<p><strong>Direcionamento Persuasivo de Funil:</strong> O agente identifica o momento de compra do lead e utiliza gatilhos mentais para conduzi-lo ativamente até a próxima etapa da jornada.</p><p><strong>Qualificação Dinâmica de Oportunidades:</strong> Extração automática de dados estratégicos durante o diálogo para priorizar leads com maior potencial de fechamento, otimizando o tempo do time comercial.</p><p><strong>Call-to-Action Contextualizado:</strong> Sugestão inteligente de agendamentos, links de pagamento ou demonstrações, inseridos no momento exato em que o interesse do cliente atinge o pico.</p>`,
-     arg:`"Ela sabe a diferença entre um lead curioso e um lead pronto pra comprar. Quando detecta que o cara está quente, ela já aciona o CRM e avisa o vendedor humano para entrar na hora certa. O robô faz o trabalho duro de convencer — você entra apenas para fechar."`,
-     pitch:`O timing é tudo em vendas. Um sistema que avisa o vendedor humano exatamente no momento de compra do lead é mais valioso que qualquer script.`,
-     obj:`<span class="obj-q">Objeção: "Isso é só regra de palavra-chave?"</span><span class="obj-a">Não. É análise do contexto completo da conversa — o agente entende intenção, não só palavras isoladas. Ele lê a progressão da conversa e identifica o estado decisório do lead.</span>`},
-    {id:'funil',tier:'base',cat:'BASE',name:'Funis por Serviço',sub:'Fluxo separado por produto ou especialidade',badge:'BASE DO ECOSSISTEMA',fullName:'Funis por Serviço ou Especialidade',
-     what:`<p>Cada serviço ou produto tem seu próprio fluxo de conversa.</p><p>Os clientes devem ser movidos para suas respectivas etapas. Ex: Clientes onde o atendimento da IA foi finalizado serão movidos para a etapa de ENCAMINHAMENTO.</p><p><strong>Estruturação de funis por serviço ou especialidade.</strong></p><p>Divisão de clientes por etapa do atendimento, deixando muito mais fácil de saber onde cada cliente está a qualquer momento.</p>`,
-     arg:`"Se você vende 3 serviços diferentes, não faz sentido todos os leads passarem pelo mesmo roteiro. Cada funil é calibrado para o produto — com as perguntas certas e os argumentos certos. A IA detecta automaticamente qual funil ativar."`,
-     pitch:`A divisão por funil resolve o problema de leads sendo qualificados com o argumento errado. Um lead de serviço A não precisa ouvir sobre serviço B — e a IA sabe disso desde a primeira mensagem.`,
-     obj:`<span class="obj-q">Objeção: "Fica complexo demais gerenciar vários funis."</span><span class="obj-a">O cliente não gerencia — a IA detecta automaticamente com base na intenção da primeira mensagem. No dia a dia, nada muda para o time comercial.</span>`}
+  { id:'qualif', num:'03', title:'QUALIFICAÇÃO E CONDUÇÃO', nodes:[
+    { id:'sdr', tier:'base', cat:'BASE', name:'SDR IA', sub:'Qualificação · Condução estratégica · Gatilhos mentais',
+      badge:'BASE DO ECOSSISTEMA', fullName:'Qualificação — SDR IA',
+      what:`<p><strong>Direcionamento Persuasivo de Funil:</strong> O agente não apenas responde perguntas, mas identifica o momento de compra do lead e utiliza gatilhos mentais para conduzi-lo ativamente até a próxima etapa da jornada.</p><p><strong>Qualificação Dinâmica de Oportunidades:</strong> Extração automática de dados estratégicos durante o diálogo para priorizar leads com maior potencial de fechamento, otimizando o tempo do time comercial.</p><p><strong>Call-to-Action (CTA) Contextualizado:</strong> Sugestão inteligente de agendamentos, links de pagamento ou demonstrações, inseridos no momento exato em que o interesse do cliente atinge o pico.</p>`,
+      arg:`"Você tem hoje um SDR humano que às vezes esquece de perguntar o orçamento, às vezes não segue o script. A IA segue o processo sempre. Todo lead, toda vez, da mesma forma — e ainda identifica quando o cara está quente para comprar."`,
+      pitch:`O argumento da consistência é poderoso: o SDR humano bom entrega resultado no bom dia. A IA entrega resultado todos os dias, 24h, sem variação, sem esquecimento.`,
+      obj:`<span class="obj-q">Objeção: "Meu cliente não vai aceitar falar com IA."</span><span class="obj-a">A IA não se apresenta como robô — se apresenta como assistente. Mais de 70% dos leads completam a qualificação sem questionar. E quando perguntam, ela é transparente e a conversa continua.</span>` },
+    { id:'conversao', tier:'base', cat:'BASE', name:'Inteligência de Conversão', sub:'Momento de compra · CTA no pico de interesse',
+      badge:'BASE DO ECOSSISTEMA', fullName:'Inteligência de Conversão & Condução Estratégica',
+      what:`<p><strong>Direcionamento Persuasivo de Funil:</strong> O agente identifica o momento de compra do lead e utiliza gatilhos mentais para conduzi-lo ativamente até a próxima etapa da jornada.</p><p><strong>Qualificação Dinâmica de Oportunidades:</strong> Extração automática de dados estratégicos durante o diálogo para priorizar leads com maior potencial de fechamento.</p><p><strong>Call-to-Action Contextualizado:</strong> Sugestão inteligente de agendamentos, links de pagamento ou demonstrações, inseridos no momento exato em que o interesse do cliente atinge o pico.</p>`,
+      arg:`"Ela sabe a diferença entre um lead curioso e um lead pronto pra comprar. Quando detecta que o cara está quente, ela já aciona o CRM e avisa o vendedor humano para entrar na hora certa. O robô faz o trabalho duro de convencer — você entra apenas para fechar."`,
+      pitch:`O timing é tudo em vendas. Um sistema que avisa o vendedor humano exatamente no momento de compra do lead é mais valioso que qualquer script.`,
+      obj:`<span class="obj-q">Objeção: "Isso é só regra de palavra-chave?"</span><span class="obj-a">Não. É análise do contexto completo da conversa — o agente entende intenção, não só palavras isoladas. Ele lê a progressão da conversa e identifica o estado decisório do lead.</span>` },
+    { id:'funil', tier:'base', cat:'BASE', name:'Funis por Serviço', sub:'Fluxo separado por produto ou especialidade',
+      badge:'BASE DO ECOSSISTEMA', fullName:'Funis por Serviço ou Especialidade',
+      what:`<p>Cada serviço ou produto tem seu próprio fluxo de conversa.</p><p>Os clientes devem ser movidos para suas respectivas etapas. Ex: Clientes onde o atendimento da IA foi finalizado serão movidos para a etapa de ENCAMINHAMENTO.</p><p><strong>Estruturação de funis por serviço ou especialidade.</strong> Divisão de clientes por etapa do atendimento, deixando muito mais fácil de saber onde cada cliente está a qualquer momento.</p>`,
+      arg:`"Se você vende 3 serviços diferentes, não faz sentido todos os leads passarem pelo mesmo roteiro. Cada funil é calibrado para o produto — com as perguntas certas e os argumentos certos. A IA detecta automaticamente qual funil ativar."`,
+      pitch:`A divisão por funil resolve o problema de leads sendo qualificados com o argumento errado. Um lead de serviço A não precisa ouvir sobre serviço B — e a IA sabe disso desde a primeira mensagem.`,
+      obj:`<span class="obj-q">Objeção: "Fica complexo demais gerenciar vários funis."</span><span class="obj-a">O cliente não gerencia — a IA detecta automaticamente com base na intenção da primeira mensagem. No dia a dia, nada muda para o time comercial.</span>` }
   ]},
-  {id:'crm',num:'04',title:'CRM & INTELIGÊNCIA OPERACIONAL',nodes:[
-    {id:'crm-int',tier:'intel',cat:'CRM & INTEL',name:'Integração CRM',sub:'Movimentação automática · Cartão do lead · Resumo',badge:'CRM & INTELIGÊNCIA',fullName:'Integração Avançada com CRM',
-     what:`<p><strong>Visualização e organização de clientes por funis</strong> com seu determinado assunto junto da divisão de etapas desses clientes dentro do funil.</p><p><strong>Movimentação e orquestramento</strong> feito pelo ecossistema de IA para manter os clientes organizados em suas determinadas etapas.</p><p><strong>Preenchimento do cartão do lead</strong> com informações importantes mapeadas pelo agente durante a conversa.</p><p><strong>Resumo integrado na conversa ou no cartão do lead</strong> feito pelo agente para facilitar quando o time responsável assumir a conversa.</p><p><strong>Preenchimento do cartão do lead:</strong> Informações que devem ser preenchidas no cartão do lead durante o atendimento. Ex: Nome, serviço ou produto escolhido etc.</p>`,
-     arg:`"Seu vendedor abre o CRM e o lead já está na etapa certa, com o cartão preenchido, com um resumo do que o lead quer. Ele não precisa ler a conversa — entra direto no ponto. Isso reduz o tempo de handoff para zero."`,
-     pitch:`O resumo automático no cartão do lead é o argumento mais prático: o vendedor chega na reunião preparado porque a IA fez o briefing enquanto conversava com o lead.`,
-     obj:`<span class="obj-q">Objeção: "A gente já tem o CRM, não precisa disso."</span><span class="obj-a">O CRM sem alimentação automática depende de disciplina humana. A IA garante que 100% dos leads sejam registrados e atualizados — não 60% no bom dia do vendedor.</span>`},
-    {id:'tags',tier:'intel',cat:'CRM & INTEL',name:'Tags e IDs',sub:'Condicionais que controlam o fluxo da IA',badge:'CRM & INTELIGÊNCIA',fullName:'Tags e IDs — Sistema Nervoso do Ecossistema',
-     what:`<p><strong>Tags:</strong> Clientes com X tag devem seguir apenas o caminho X do fluxo. Ex: apenas clientes com tag de IA ATIVA devem ser respondidos pela IA.</p><p><strong>IDs:</strong> Para clientes com o ID presente no banco de dados, vai acontecer determinada situação. Ex: Todos os clientes com ID presente no banco de dados não serão respondidos pela IA.</p><p>É o sistema nervoso do ecossistema: define quem a IA atende e quem o humano assume, sem conflito e sem sobreposição.</p>`,
-     arg:`"É o que garante que a IA e o time humano não pisem um no pé do outro. O vendedor coloca a tag certa e a IA sabe o que fazer. Um clique define o comportamento do sistema para aquele lead específico."`,
-     pitch:`A separação por tags é o que permite escalar: a IA atende volume, o humano fecha valor. A tag define a fronteira — e essa fronteira é o que torna o sistema previsível e escalável.`,
-     obj:`<span class="obj-q">Objeção: "Parece complicado de configurar."</span><span class="obj-a">A configuração é feita uma vez durante a implementação. No dia a dia, o vendedor coloca ou remove uma tag — é literalmente um clique no Kommo. Nada mais muda na rotina do time.</span>`},
-    {id:'dados',tier:'intel',cat:'CRM & INTEL',name:'Análise de Dados',sub:'Leads atendidos · Etapa · Metrificação no CRM',badge:'CRM & INTELIGÊNCIA',fullName:'Análise de Dados e Otimização Contínua',
-     what:`<p><strong>Análise de dados e otimização contínua:</strong></p><p>— Quantos clientes foram atendidos pela IA?<br>— Qual etapa do funil ele está?<br>— Qual seu nível de follow-up?<br>— Painel de metrificação dentro do CRM</p><p>Todos esses dados ficam visíveis e organizados diretamente no CRM, transformando cada atendimento em inteligência de negócio.</p>`,
-     arg:`"Você consegue ver hoje quantos leads a IA atendeu esse mês, qual a taxa de qualificação, onde os leads estão travando no funil. Isso vira dado para decisão — não apenas automação."`,
-     pitch:`A maioria dos clientes nunca teve visibilidade real do funil. O painel de dados é o primeiro relatório de vendas baseado em 100% dos contatos — sem depender de ninguém preencher nada.`,
-     obj:`<span class="obj-q">Objeção: "Não tenho tempo de olhar relatório."</span><span class="obj-a">Os dados ficam no próprio CRM que o time já usa. Não é uma ferramenta paralela — é a visibilidade que já deveria existir, agora preenchida automaticamente.</span>`}
+  { id:'crm', num:'04', title:'CRM & INTELIGÊNCIA OPERACIONAL', nodes:[
+    { id:'crm-int', tier:'intel', cat:'CRM & INTEL', name:'Integração CRM', sub:'Movimentação automática · Cartão do lead · Resumo',
+      badge:'CRM & INTELIGÊNCIA', fullName:'Integração Avançada com CRM',
+      what:`<p><strong>Visualização e organização de clientes por funis</strong> com seu determinado assunto junto da divisão de etapas desses clientes dentro do funil.</p><p><strong>Movimentação e orquestramento</strong> feito pelo ecossistema de IA para manter os clientes organizados em suas determinadas etapas.</p><p><strong>Preenchimento do cartão do lead</strong> com informações importantes mapeadas pelo agente durante a conversa.</p><p><strong>Resumo integrado na conversa ou no cartão do lead</strong> feito pelo agente para facilitar quando o time responsável assumir a conversa.</p>`,
+      arg:`"Seu vendedor abre o CRM e o lead já está na etapa certa, com o cartão preenchido, com um resumo do que o lead quer. Ele não precisa ler a conversa — entra direto no ponto. Isso reduz o tempo de handoff para zero."`,
+      pitch:`O resumo automático no cartão do lead é o argumento mais prático: o vendedor chega na reunião preparado porque a IA fez o briefing enquanto conversava com o lead.`,
+      obj:`<span class="obj-q">Objeção: "A gente já tem o CRM, não precisa disso."</span><span class="obj-a">O CRM sem alimentação automática depende de disciplina humana. A IA garante que 100% dos leads sejam registrados e atualizados — não 60% no bom dia do vendedor.</span>` },
+    { id:'tags', tier:'intel', cat:'CRM & INTEL', name:'Tags e IDs', sub:'Condicionais que controlam o fluxo da IA',
+      badge:'CRM & INTELIGÊNCIA', fullName:'Tags e IDs — Sistema Nervoso do Ecossistema',
+      what:`<p><strong>Tags:</strong> Clientes com X tag devem seguir apenas o caminho X do fluxo. Ex: apenas clientes com tag de IA ATIVA devem ser respondidos pela IA.</p><p><strong>IDs:</strong> Para clientes com o ID presente no banco de dados, vai acontecer determinada situação. Ex: Todos os clientes com ID presente no banco de dados não serão respondidos pela IA.</p><p>É o sistema nervoso do ecossistema: define quem a IA atende e quem o humano assume, sem conflito e sem sobreposição.</p>`,
+      arg:`"É o que garante que a IA e o time humano não pisem um no pé do outro. O vendedor coloca a tag certa e a IA sabe o que fazer. Um clique define o comportamento do sistema para aquele lead específico."`,
+      pitch:`A separação por tags é o que permite escalar: a IA atende volume, o humano fecha valor. A tag define a fronteira — e essa fronteira é o que torna o sistema previsível e escalável.`,
+      obj:`<span class="obj-q">Objeção: "Parece complicado de configurar."</span><span class="obj-a">A configuração é feita uma vez durante a implementação. No dia a dia, o vendedor coloca ou remove uma tag — é literalmente um clique no Kommo.</span>` },
+    { id:'dados', tier:'intel', cat:'CRM & INTEL', name:'Análise de Dados', sub:'Leads atendidos · Etapa · Metrificação no CRM',
+      badge:'CRM & INTELIGÊNCIA', fullName:'Análise de Dados e Otimização Contínua',
+      what:`<p><strong>Análise de dados e otimização contínua:</strong></p><p>— Quantos clientes foram atendidos pela IA?<br>— Qual etapa do funil ele está?<br>— Qual seu nível de follow-up?<br>— Painel de metrificação dentro do CRM</p><p>Todos esses dados ficam visíveis e organizados diretamente no CRM, transformando cada atendimento em inteligência de negócio.</p>`,
+      arg:`"Você consegue ver hoje quantos leads a IA atendeu esse mês, qual a taxa de qualificação, onde os leads estão travando no funil. Isso vira dado para decisão — não apenas automação."`,
+      pitch:`A maioria dos clientes nunca teve visibilidade real do funil. O painel de dados é o primeiro relatório de vendas baseado em 100% dos contatos — sem depender de ninguém preencher nada.`,
+      obj:`<span class="obj-q">Objeção: "Não tenho tempo de olhar relatório."</span><span class="obj-a">Os dados ficam no próprio CRM que o time já usa. Não é uma ferramenta paralela — é a visibilidade que já deveria existir, agora preenchida automaticamente.</span>` }
   ]},
-  {id:'fup',num:'05',title:'FOLLOW-UP INTELIGENTE',nodes:[
-    {id:'fup1',tier:'fup',cat:'FOLLOW-UP',name:'Follow-up Nível 1',sub:'Leads que pararam no início ou não responderam',badge:'FOLLOW-UP ATIVO',fullName:'Follow-up Nível 1 — Resgatar o Início',
-     what:`<p>No Follow-up Nível 1 entram os clientes que pararam logo no começo ou não responderam; aqui o objetivo é resgatar o contato de forma simples e rápida para reabrir a conversa.</p><p><strong>Reengajamento Personalizado e Oportuno:</strong> Disparo automático de mensagens de acompanhamento baseadas no tempo de inatividade do lead, utilizando o histórico anterior para retomar a conversa de forma natural.</p><p><strong>Memória de Curto e Longo Prazo:</strong> O agente recorda exatamente o que foi discutido, as dores mencionadas e os interesses do cliente, evitando abordagens genéricas e aumentando a taxa de conversão.</p>`,
-     arg:`"Obs: A maior dor de quem trabalha com leads é o esquecimento. Você pode argumentar que o sistema 'recupera vendas que seriam perdidas por falta de atenção', garantindo que nenhum contato esfrie."`,
-     pitch:`A maior dor de quem trabalha com leads é o esquecimento. O sistema recupera vendas que seriam perdidas por falta de atenção, garantindo que nenhum contato esfrie.`,
-     obj:`<span class="obj-q">Objeção: "O cliente vai se incomodar com mensagens automáticas."</span><span class="obj-a">A cadência é controlada e o tom é humano. Não é disparo em massa — é contexto individual para cada lead, com base no histórico da conversa. A IA retoma onde parou, não recomeça do zero.</span>`},
-    {id:'fup2',tier:'fup',cat:'FOLLOW-UP',name:'Follow-up Nível 2',sub:'Leads que engajaram mas travaram no meio',badge:'FOLLOW-UP ATIVO',fullName:'Follow-up Nível 2 — Retomar o Engajamento',
-     what:`<p>No Follow-up Nível 2 ficam os clientes que demonstraram interesse e engajaram na conversa, mas travaram no meio do caminho; aqui o follow-up retoma o contexto do que foi dito e conduz para o próximo passo.</p><p><strong>Persistência Estratégica Sem Atrito:</strong> Programação de lembretes e conteúdos de valor específicos para a dúvida do lead, mantendo a marca presente na mente do cliente até a tomada de decisão.</p><p><strong>Condução para Fechamento de Alta Intenção:</strong> Ao detectar um nível de consciência elevado e desejo de compra real, o agente adota uma postura direta e persuasiva, filtrando os detalhes finais para encaminhar o lead "quente" e pronto para o fechamento humano.</p>`,
-     arg:`"Esse é o lead mais valioso. Ele já mostrou interesse — só precisa de um empurrão no momento certo. A IA sabe o que ele disse antes e retoma com contexto. Não recomeça do zero, não repete o que já foi falado."`,
-     pitch:`O maior cemitério de vendas é o silêncio do lead. Um BDR humano geralmente desiste após 2 ou 3 tentativas. A IA não cansa — e cada mensagem traz um novo valor para manter o lead aquecido.`,
-     obj:`<span class="obj-q">Objeção: "Se sumiu, provavelmente não vai comprar."</span><span class="obj-a">A maioria dos leads some por distração ou timing ruim — não por falta de interesse. O nível 2 recupera uma parcela significativa dessas vendas que seriam dadas como perdidas.</span>`},
-    {id:'fup3',tier:'fup',cat:'FOLLOW-UP',name:'Follow-up Nível 3',sub:'Casos específicos · Novo ângulo de abordagem',badge:'FOLLOW-UP ATIVO',fullName:'Follow-up Nível 3 — Reengajamento Tardio',
-     what:`<p>Reengajamento após silêncio prolongado. Usado em casos específicos onde o lead ficou frio por um período maior.</p><p><strong>Ajuste Dinâmico de Abordagem:</strong> O sistema identifica se o lead visualizou a mensagem e ajusta o tom do follow-up, variando entre lembretes educados, insights sobre o mercado dele ou convites diretos, mantendo a relevância sem ser invasivo.</p><p><strong>Quebra de Objeções Antecipada:</strong> Se o lead sinalizar desinteresse no meio do caminho, o agente utiliza a memória da conversa para retomar pontos fortes da proposta e reverter o cenário, mantendo o funil de prospecção sempre ativo.</p><p><strong>Frequência Otimizada de Contato:</strong> Algoritmo de tempo que define o intervalo ideal entre mensagens para evitar o bloqueio e garantir que sua marca seja lembrada no momento certo da tomada de decisão.</p>`,
-     arg:`"Às vezes o timing estava errado. O nível 3 volta com uma abordagem nova — um insight sobre o mercado dele, uma condição especial. Recupera o lead sem parecer insistente ou desesperado."`,
-     pitch:`O tempo de resposta é o que define quem leva a venda. Se o lead responde 'tenho interesse' às 21h, ele quer marcar agora. O nível 3 aproveita o pico de dopamina do cliente antes que o entusiasmo esfrie.`,
-     obj:`<span class="obj-q">Objeção: "Lead frio é lead morto."</span><span class="obj-a">Leads frios frequentemente são leads com timing errado. Uma abordagem no momento certo — novo ângulo, sazonalidade, mudança de situação — reabre conversas que pareciam encerradas.</span>`}
+  { id:'fup', num:'05', title:'FOLLOW-UP INTELIGENTE', nodes:[
+    { id:'fup1', tier:'fup', cat:'FOLLOW-UP', name:'Follow-up Nível 1', sub:'Leads que pararam no início ou não responderam',
+      badge:'FOLLOW-UP ATIVO', fullName:'Follow-up Nível 1 — Resgatar o Início',
+      what:`<p>No Follow-up Nível 1 entram os clientes que pararam logo no começo ou não responderam; aqui o objetivo é resgatar o contato de forma simples e rápida para reabrir a conversa.</p><p><strong>Reengajamento Personalizado e Oportuno:</strong> Disparo automático de mensagens de acompanhamento baseadas no tempo de inatividade do lead, utilizando o histórico anterior para retomar a conversa de forma natural.</p><p><strong>Memória de Curto e Longo Prazo:</strong> O agente recorda exatamente o que foi discutido, as dores mencionadas e os interesses do cliente, evitando abordagens genéricas e aumentando a taxa de conversão.</p>`,
+      arg:`"Obs: A maior dor de quem trabalha com leads é o esquecimento. Você pode argumentar que o sistema 'recupera vendas que seriam perdidas por falta de atenção', garantindo que nenhum contato esfrie."`,
+      pitch:`A maior dor de quem trabalha com leads é o esquecimento. O sistema recupera vendas que seriam perdidas por falta de atenção, garantindo que nenhum contato esfrie.`,
+      obj:`<span class="obj-q">Objeção: "O cliente vai se incomodar com mensagens automáticas."</span><span class="obj-a">A cadência é controlada e o tom é humano. Não é disparo em massa — é contexto individual para cada lead, com base no histórico da conversa.</span>` },
+    { id:'fup2', tier:'fup', cat:'FOLLOW-UP', name:'Follow-up Nível 2', sub:'Leads que engajaram mas travaram no meio',
+      badge:'FOLLOW-UP ATIVO', fullName:'Follow-up Nível 2 — Retomar o Engajamento',
+      what:`<p>No Follow-up Nível 2 ficam os clientes que demonstraram interesse e engajaram na conversa, mas travaram no meio do caminho.</p><p><strong>Persistência Estratégica Sem Atrito:</strong> Programação de lembretes e conteúdos de valor específicos para a dúvida do lead, mantendo a marca presente na mente do cliente até a tomada de decisão.</p><p><strong>Condução para Fechamento de Alta Intenção:</strong> Ao detectar um nível de consciência elevado e desejo de compra real, o agente adota uma postura direta e persuasiva, filtrando os detalhes finais para encaminhar o lead "quente" e pronto para o fechamento humano.</p>`,
+      arg:`"Esse é o lead mais valioso. Ele já mostrou interesse — só precisa de um empurrão no momento certo. A IA sabe o que ele disse antes e retoma com contexto. Não recomeça do zero, não repete o que já foi falado."`,
+      pitch:`O maior cemitério de vendas é o silêncio do lead. Um BDR humano geralmente desiste após 2 ou 3 tentativas. A IA não cansa — e cada mensagem traz um novo valor para manter o lead aquecido.`,
+      obj:`<span class="obj-q">Objeção: "Se sumiu, provavelmente não vai comprar."</span><span class="obj-a">A maioria dos leads some por distração ou timing ruim — não por falta de interesse. O nível 2 recupera uma parcela significativa dessas vendas que seriam dadas como perdidas.</span>` },
+    { id:'fup3', tier:'fup', cat:'FOLLOW-UP', name:'Follow-up Nível 3', sub:'Casos específicos · Novo ângulo de abordagem',
+      badge:'FOLLOW-UP ATIVO', fullName:'Follow-up Nível 3 — Reengajamento Tardio',
+      what:`<p>Reengajamento após silêncio prolongado. Usado em casos específicos onde o lead ficou frio por um período maior.</p><p><strong>Ajuste Dinâmico de Abordagem:</strong> O sistema identifica se o lead visualizou a mensagem e ajusta o tom do follow-up, variando entre lembretes educados, insights sobre o mercado dele ou convites diretos, mantendo a relevância sem ser invasivo.</p><p><strong>Quebra de Objeções Antecipada:</strong> Se o lead sinalizar desinteresse no meio do caminho, o agente utiliza a memória da conversa para retomar pontos fortes da proposta e reverter o cenário, mantendo o funil de prospecção sempre ativo.</p><p><strong>Frequência Otimizada de Contato:</strong> Algoritmo de tempo que define o intervalo ideal entre mensagens para evitar o bloqueio e garantir que sua marca seja lembrada no momento certo da tomada de decisão.</p>`,
+      arg:`"Às vezes o timing estava errado. O nível 3 volta com uma abordagem nova — um insight sobre o mercado dele, uma condição especial. Recupera o lead sem parecer insistente ou desesperado."`,
+      pitch:`O tempo de resposta é o que define quem leva a venda. Se o lead responde 'tenho interesse' às 21h, ele quer marcar agora. O nível 3 aproveita o pico de dopamina do cliente antes que o entusiasmo esfrie.`,
+      obj:`<span class="obj-q">Objeção: "Lead frio é lead morto."</span><span class="obj-a">Leads frios frequentemente são leads com timing errado. Uma abordagem no momento certo — novo ângulo, sazonalidade — reabre conversas que pareciam encerradas.</span>` }
   ]},
-  {id:'premium',num:'06',title:'EXPANSÃO PREMIUM / PLUS',nodes:[
-    {id:'bdr',tier:'plus',cat:'PREMIUM',name:'BDR IA — Prospecção',sub:'LinkedIn + site · Abordagem hiper-personalizada',badge:'PREMIUM / PLUS',fullName:'Prospecção Inteligente e Hiper-Personalizada (BDR AI)',
-     what:`<p><strong>Mineração Automática de Contexto (Web & LinkedIn):</strong> O agente acessa e interpreta o site da empresa e o perfil do LinkedIn do lead em tempo real, identificando cargos, conquistas recentes e dores específicas para criar uma abordagem única.</p><p><strong>Abordagem de "Primeira Linha" Irresistível:</strong> Criação de mensagens de abertura baseadas em dados reais (e não apenas modelos prontos), mencionando detalhes do negócio do cliente para gerar autoridade e quebrar a barreira da desconfiança.</p><p><strong>Enriquecimento Dinâmico de Dados:</strong> Integração com planilhas e CRMs para cruzar informações de nome, cargo e histórico da empresa, garantindo que cada disparo seja cirúrgico e altamente relevante para o tomador de decisão.</p><p><strong>Sincronização entre Canais:</strong> Inteligência para adaptar a mensagem conforme o ponto de contato, mantendo a coerência entre o que foi lido no site e a proposta enviada no privado do lead.</p>`,
-     arg:`"Destaque que o custo de ter um BDR humano fazendo essa pesquisa leva 20 minutos por lead. A sua IA faz isso em segundos, com a mesma profundidade, permitindo escalar o volume de reuniões sem perder a qualidade do 'toque humano'."`,
-     pitch:`Destaque que o custo de ter um BDR humano fazendo essa pesquisa leva 20 minutos por lead. A sua IA faz isso em segundos, com a mesma profundidade, permitindo escalar o volume de reuniões sem perder a qualidade do "toque humano".`,
-     obj:`<span class="obj-q">Objeção: "Prospecção fria não funciona mais."</span><span class="obj-a">Prospecção genérica não funciona. Prospecção hiper-personalizada — que menciona o produto que o lead vende, o mercado que ele atua — ainda tem altíssima taxa de resposta. É completamente diferente de spam.</span>`},
-    {id:'cadencia',tier:'plus',cat:'PREMIUM',name:'Cadência Hiper-Personalizada',sub:'Valor a cada contato · Não cansa · Não desiste',badge:'PREMIUM / PLUS',fullName:'Cadência de Follow-up Hiper-Personalizada',
-     what:`<p><strong>Persistência Estratégica Baseada em Dados:</strong> Caso o lead não responda à abordagem inicial, o agente inicia uma sequência de acompanhamento que não apenas "cobra" uma resposta, mas adiciona novas camadas de valor com base no que leu no site do cliente.</p><p><strong>Ajuste Dinâmico de Abordagem:</strong> O sistema identifica se o lead visualizou a mensagem e ajusta o tom do follow-up, variando entre lembretes educados, insights sobre o mercado dele ou convites diretos, mantendo a relevância sem ser invasivo.</p><p><strong>Quebra de Objeções Antecipada:</strong> Se o lead sinalizar desinteresse no meio do caminho, o agente utiliza a memória da conversa para retomar pontos fortes da proposta e reverter o cenário, mantendo o funil de prospecção sempre ativo.</p><p><strong>Frequência Otimizada de Contato:</strong> Algoritmo de tempo que define o intervalo ideal entre mensagens para evitar o bloqueio e garantir que sua marca seja lembrada no momento certo da tomada de decisão.</p>`,
-     arg:`"O maior cemitério de vendas é o silêncio do lead. Um BDR humano geralmente desiste após 2 ou 3 tentativas porque leva tempo demais pesquisar algo novo para dizer. Nossa IA não cansa. Ela faz um follow-up de valor: cada mensagem nova traz um insight diferente sobre o site ou o mercado do lead. Você não está 'enchendo o saco', você está provando que conhece o negócio dele 24 horas por dia, até ele dizer 'sim'."`,
-     pitch:`O maior cemitério de vendas é o silêncio do lead. Nossa IA não cansa — e cada mensagem traz um novo valor. Você não está enchendo o saco: está provando que conhece o negócio dele 24 horas por dia, até ele dizer sim.`,
-     obj:`<span class="obj-q">Objeção: "Vai parecer spam."</span><span class="obj-a">A frequência é controlada por algoritmo, o tom muda a cada mensagem, e o conteúdo é personalizado baseado no site e LinkedIn do lead específico. Spam é genérico — isso é relevância com persistência estratégica.</span>`},
-    {id:'agente',tier:'plus',cat:'PREMIUM',name:'Agente de Agendamento',sub:'Qualifica · Urgência · Trava horário · Briefing no CRM',badge:'PREMIUM / PLUS',fullName:'Agente Conversacional Focado em Agendamento',
-     what:`<p><strong>Qualificação Imediata Pós-Resposta:</strong> Assim que o lead interage, o agente assume a conversa com foco total em conversão, filtrando o nível de interesse e conduzindo o diálogo de forma clara e profissional.</p><p><strong>Condução Estratégica para Reunião:</strong> Em vez de apenas responder dúvidas, a IA utiliza técnicas de vendas para criar urgência e autoridade, direcionando o lead naturalmente para a sua agenda.</p><p><strong>Transição Direta para Compromisso:</strong> Integração com o sistema de agendamento (Google/Outlook) para oferecer janelas de horário disponíveis na hora, eliminando o "vai e vem" de mensagens para marcar um call.</p><p><strong>Relatório de Contexto Comercial:</strong> Ao finalizar o agendamento, o agente gera um resumo estruturado diretamente no seu CRM, contendo o que o lead busca e os pontos de atenção, garantindo que você chegue na reunião pronto para fechar.</p>`,
-     arg:`"O tempo de resposta é o que define quem leva a venda. Se o lead responde 'tenho interesse' às 21h, ele quer marcar agora. Se você esperar até o dia seguinte, o entusiasmo esfria. Nosso agente de fechamento aproveita o pico de dopamina do cliente: ele responde na hora, tira a dúvida e já trava o horário na sua agenda. É a transição perfeita: o robô faz o trabalho duro de convencer e você entra apenas para a parte nobre: fechar o contrato."`,
-     pitch:`O tempo de resposta define quem leva a venda. Se o lead responde às 21h, ele quer marcar agora. O agente aproveita o pico de dopamina: responde na hora, cria urgência e trava o horário antes que o entusiasmo esfrie.`,
-     obj:`<span class="obj-q">Objeção: "Prefiro confirmar agendamentos pessoalmente."</span><span class="obj-a">O agente só oferece os horários que você libera previamente. O controle da agenda continua sendo seu — o que muda é que você não precisa ser o intermediário manualmente com cada lead às 21h de uma sexta-feira.</span>`},
-    {id:'multicanal',tier:'plus',cat:'PREMIUM',name:'Multicanal',sub:'Instagram · Facebook · WhatsApp · Webchat',badge:'PREMIUM / PLUS',fullName:'Expansão Multicanal e Presença Onipresente',
-     what:`<p><strong>Centralização de Pontos de Entrada:</strong> Integração nativa com Instagram (Direct), Facebook (Messenger), WhatsApp e Webchat, permitindo que sua marca atenda o cliente onde ele se sentir mais confortável, com a mesma qualidade de IA.</p><p>O mesmo agente, com o mesmo contexto e inteligência, atende em todos os canais simultaneamente — sem perder contexto entre canais e sem criar experiências fragmentadas.</p>`,
-     arg:`"Seu lead pode estar no Instagram hoje e no WhatsApp amanhã. Com o multicanal, a IA está onde ele está — não perde nenhuma janela de atenção por estar no canal errado."`,
-     pitch:`O Instagram Direct já representa parcela crescente de contatos comerciais. É proteção de canal para o futuro e captura de oportunidades que hoje são perdidas por falta de cobertura.`,
-     obj:`<span class="obj-q">Objeção: "Nosso público é 100% WhatsApp."</span><span class="obj-a">Hoje é. Mas comportamento de canal muda rapidamente. O multicanal é investimento de proteção — e o custo adicional é marginal comparado a perder leads que tentam contato por outro canal.</span>`},
-    {id:'audio',tier:'plus',cat:'PREMIUM',name:'Áudio IA — ElevenLabs',sub:'Voz humanizada · Identidade de marca · Entonação natural',badge:'PREMIUM / PLUS',fullName:'Comunicação Humanizada com Áudios em Tempo Real',
-     what:`<p><strong>Síntese de Voz de Alta Fidelidade (ElevenLabs):</strong> Integração com tecnologia de ponta para gerar respostas em áudio com entonação, pausas e emoções naturais, eliminando a percepção de atendimento automatizado.</p><p><strong>Personalidade e Identidade de Marca:</strong> Possibilidade de clonar vozes específicas ou escolher timbres que transmitem autoridade e confiança, criando uma conexão emocional muito mais forte com o potencial cliente.</p><p><strong>Interação Multimodal Fluida:</strong> O sistema alterna entre texto e áudio conforme a necessidade da conversa, garantindo uma comunicação dinâmica e adaptada à preferência de cada lead.</p>`,
-     arg:`"O grande argumento aqui é a proximidade. No WhatsApp, as pessoas compram de pessoas. Quando a IA responde com um áudio natural (que não parece gravado por um robô de GPS), a barreira de desconfiança cai na hora."`,
-     pitch:`O grande argumento é a proximidade. No WhatsApp as pessoas compram de pessoas. Quando a IA responde com um áudio que soa como um vendedor de verdade — com entonação, pausas, naturalidade — a barreira emocional cai na hora.`,
-     obj:`<span class="obj-q">Objeção: "As pessoas vão perceber que é IA."</span><span class="obj-a">A tecnologia ElevenLabs está num nível onde a distinção é muito difícil. E mesmo que percebam, a experiência de ouvir uma resposta personalizada é superior a ler um texto longo. Proximidade gera conversão.</span>`},
-    {id:'calculos',tier:'plus',cat:'PREMIUM',name:'Cálculos em Tempo Real',sub:'Orçamentos · ROI · Simulações · Zero erro humano',badge:'PREMIUM / PLUS',fullName:'Processamento Lógico e Cálculos de Precisão',
-     what:`<p><strong>Motor de Cálculo em Tempo Real:</strong> Capacidade de executar equações complexas durante a conversa, permitindo que o agente forneça orçamentos, simulações de investimento ou cálculos de ROI instantaneamente.</p><p><strong>Análise Variável de Cenários:</strong> O sistema processa dados fornecidos pelo cliente (como valores, prazos e quantidades) e aplica fórmulas específicas do seu negócio para entregar respostas exatas e personalizadas.</p><p><strong>Eliminação de Erros Humanos:</strong> Automação total de contas e conversões, garantindo que o valor passado ao cliente seja sempre preciso, baseado nas regras de negócio pré-definidas no ecossistema.</p><p><strong>Transparência Comercial Dinâmica:</strong> Apresentação detalhada de como os valores foram atingidos, aumentando a confiança do lead e acelerando a tomada de decisão no momento da negociação.</p>`,
-     arg:`"Foque em dizer que isso transforma a automação em um consultor financeiro ou técnico. Em vez de o cliente ter que esperar um vendedor abrir uma planilha de Excel, a própria IA já faz o cálculo na hora e já tenta fechar a venda com o valor correto."`,
-     pitch:`Isso transforma a automação em consultor financeiro ou técnico. Em vez de o lead esperar o vendedor abrir uma planilha, a IA calcula na hora e já tenta fechar com o valor correto — sem o lead ter tempo de repensar.`,
-     obj:`<span class="obj-q">Objeção: "Meu produto não tem cálculo complexo."</span><span class="obj-a">Todo produto tem algum cálculo: prazo, desconto, ROI esperado. A IA elimina o "deixa eu verificar e te retorno" — responde na hora e mantém o lead aquecido no momento de maior interesse.</span>`},
-    {id:'agenda',tier:'plus',cat:'PREMIUM',name:'Agendamento Inteligente',sub:'Google Calendar · Outlook · Confirmação automática',badge:'PREMIUM / PLUS',fullName:'Gestão e Agendamento Inteligente de Horários',
-     what:`<p><strong>Sincronização Bidirecional de Calendário:</strong> Integração direta com a agenda do cliente (Google Calendar/Outlook), permitindo que o agente consulte a disponibilidade real em tempo real, evitando conflitos de horários.</p><p><strong>Autonomia Total na Marcação:</strong> O agente conduz o lead até o fechamento da data, realizando a reserva do horário, enviando o link da reunião e confirmando o agendamento sem intervenção humana.</p><p><strong>Flexibilidade de Reagendamento:</strong> Facilidade para o cliente desmarcar ou alterar horários diretamente pelo chat; o agente atualiza a agenda instantaneamente e libera o espaço para novas oportunidades.</p>`,
-     arg:`"Do lead entrar em contato até ter uma reunião confirmada na agenda — tudo automático. Sem troca de mensagens, sem verificar agenda manualmente. E quando você chega na reunião, já tem o briefing do lead no CRM."`,
-     pitch:`A sincronização bidirecional garante que o agente nunca ofereça um horário já ocupado. Sem conflito, sem verificação manual, sem o clássico "que horário você tem?" seguido de 5 mensagens para achar um horário compatível.`,
-     obj:`<span class="obj-q">Objeção: "Prefiro controlar minha agenda pessoalmente."</span><span class="obj-a">Você continua no controle — define quais horários ficam disponíveis. O que muda é que você não precisa ser o intermediário manualmente a cada lead. A IA verifica, oferece, confirma e lembra. Você só aparece na reunião.</span>`}
+  { id:'premium', num:'06', title:'EXPANSÃO PREMIUM / PLUS', nodes:[
+    { id:'bdr', tier:'plus', cat:'PREMIUM', name:'BDR IA — Prospecção', sub:'LinkedIn + site · Abordagem hiper-personalizada',
+      badge:'PREMIUM / PLUS', fullName:'Prospecção Inteligente e Hiper-Personalizada (BDR AI)',
+      what:`<p><strong>Mineração Automática de Contexto (Web & LinkedIn):</strong> O agente acessa e interpreta o site da empresa e o perfil do LinkedIn do lead em tempo real, identificando cargos, conquistas recentes e dores específicas para criar uma abordagem única.</p><p><strong>Abordagem de "Primeira Linha" Irresistível:</strong> Criação de mensagens de abertura baseadas em dados reais, mencionando detalhes do negócio do cliente para gerar autoridade e quebrar a barreira da desconfiança.</p><p><strong>Enriquecimento Dinâmico de Dados:</strong> Integração com planilhas e CRMs para cruzar informações de nome, cargo e histórico da empresa, garantindo que cada disparo seja cirúrgico e altamente relevante para o tomador de decisão.</p><p><strong>Sincronização entre Canais:</strong> Inteligência para adaptar a mensagem conforme o ponto de contato, mantendo a coerência entre o que foi lido no site e a proposta enviada no privado do lead.</p>`,
+      arg:`"Destaque que o custo de ter um BDR humano fazendo essa pesquisa leva 20 minutos por lead. A sua IA faz isso em segundos, com a mesma profundidade, permitindo escalar o volume de reuniões sem perder a qualidade do 'toque humano'."`,
+      pitch:`Destaque que o custo de ter um BDR humano fazendo essa pesquisa leva 20 minutos por lead. A sua IA faz isso em segundos, com a mesma profundidade, permitindo escalar o volume de reuniões sem perder a qualidade do "toque humano".`,
+      obj:`<span class="obj-q">Objeção: "Prospecção fria não funciona mais."</span><span class="obj-a">Prospecção genérica não funciona. Prospecção hiper-personalizada — que menciona o produto que o lead vende, o mercado que ele atua — ainda tem altíssima taxa de resposta.</span>` },
+    { id:'cadencia', tier:'plus', cat:'PREMIUM', name:'Cadência Hiper-Personalizada', sub:'Valor a cada contato · Não cansa · Não desiste',
+      badge:'PREMIUM / PLUS', fullName:'Cadência de Follow-up Hiper-Personalizada',
+      what:`<p><strong>Persistência Estratégica Baseada em Dados:</strong> Caso o lead não responda à abordagem inicial, o agente inicia uma sequência de acompanhamento que não apenas "cobra" uma resposta, mas adiciona novas camadas de valor com base no que leu no site do cliente.</p><p><strong>Ajuste Dinâmico de Abordagem:</strong> O sistema identifica se o lead visualizou a mensagem e ajusta o tom do follow-up, variando entre lembretes educados, insights sobre o mercado dele ou convites diretos.</p><p><strong>Quebra de Objeções Antecipada:</strong> Se o lead sinalizar desinteresse no meio do caminho, o agente utiliza a memória da conversa para retomar pontos fortes da proposta e reverter o cenário.</p><p><strong>Frequência Otimizada de Contato:</strong> Algoritmo de tempo que define o intervalo ideal entre mensagens para evitar o bloqueio.</p>`,
+      arg:`"O maior cemitério de vendas é o silêncio do lead. Um BDR humano geralmente desiste após 2 ou 3 tentativas porque leva tempo demais pesquisar algo novo para dizer. Nossa IA não cansa. Ela faz um follow-up de valor: cada mensagem nova traz um insight diferente sobre o site ou o mercado do lead. Você não está 'enchendo o saco', você está provando que conhece o negócio dele 24 horas por dia, até ele dizer 'sim'."`,
+      pitch:`O maior cemitério de vendas é o silêncio do lead. Nossa IA não cansa — e cada mensagem traz um novo valor. Você não está enchendo o saco: está provando que conhece o negócio dele 24 horas por dia, até ele dizer sim.`,
+      obj:`<span class="obj-q">Objeção: "Vai parecer spam."</span><span class="obj-a">A frequência é controlada por algoritmo, o tom muda a cada mensagem, e o conteúdo é personalizado baseado no site e LinkedIn do lead específico. Spam é genérico — isso é relevância com persistência estratégica.</span>` },
+    { id:'agente', tier:'plus', cat:'PREMIUM', name:'Agente de Agendamento', sub:'Qualifica · Urgência · Trava horário · Briefing no CRM',
+      badge:'PREMIUM / PLUS', fullName:'Agente Conversacional Focado em Agendamento',
+      what:`<p><strong>Qualificação Imediata Pós-Resposta:</strong> Assim que o lead interage, o agente assume a conversa com foco total em conversão, filtrando o nível de interesse e conduzindo o diálogo de forma clara e profissional.</p><p><strong>Condução Estratégica para Reunião:</strong> Em vez de apenas responder dúvidas, a IA utiliza técnicas de vendas para criar urgência e autoridade, direcionando o lead naturalmente para a sua agenda.</p><p><strong>Transição Direta para Compromisso:</strong> Integração com o sistema de agendamento (Google/Outlook) para oferecer janelas de horário disponíveis na hora.</p><p><strong>Relatório de Contexto Comercial:</strong> Ao finalizar o agendamento, o agente gera um resumo estruturado diretamente no seu CRM, contendo o que o lead busca e os pontos de atenção.</p>`,
+      arg:`"O tempo de resposta é o que define quem leva a venda. Se o lead responde 'tenho interesse' às 21h, ele quer marcar agora. Se você esperar até o dia seguinte, o entusiasmo esfria. Nosso agente de fechamento aproveita o pico de dopamina do cliente: ele responde na hora, tira a dúvida e já trava o horário na sua agenda."`,
+      pitch:`O tempo de resposta define quem leva a venda. Se o lead responde às 21h, ele quer marcar agora. O agente aproveita o pico de dopamina: responde na hora, cria urgência e trava o horário antes que o entusiasmo esfrie.`,
+      obj:`<span class="obj-q">Objeção: "Prefiro confirmar agendamentos pessoalmente."</span><span class="obj-a">O agente só oferece os horários que você libera previamente. O controle da agenda continua sendo seu — o que muda é que você não precisa ser o intermediário manualmente com cada lead às 21h.</span>` },
+    { id:'multicanal', tier:'plus', cat:'PREMIUM', name:'Multicanal', sub:'Instagram · Facebook · WhatsApp · Webchat',
+      badge:'PREMIUM / PLUS', fullName:'Expansão Multicanal e Presença Onipresente',
+      what:`<p><strong>Centralização de Pontos de Entrada:</strong> Integração nativa com Instagram (Direct), Facebook (Messenger), WhatsApp e Webchat, permitindo que sua marca atenda o cliente onde ele se sentir mais confortável, com a mesma qualidade de IA.</p><p>O mesmo agente, com o mesmo contexto e inteligência, atende em todos os canais simultaneamente — sem perder contexto entre canais e sem criar experiências fragmentadas.</p>`,
+      arg:`"Seu lead pode estar no Instagram hoje e no WhatsApp amanhã. Com o multicanal, a IA está onde ele está — não perde nenhuma janela de atenção por estar no canal errado."`,
+      pitch:`O Instagram Direct já representa parcela crescente de contatos comerciais. É proteção de canal para o futuro e captura de oportunidades que hoje são perdidas por falta de cobertura.`,
+      obj:`<span class="obj-q">Objeção: "Nosso público é 100% WhatsApp."</span><span class="obj-a">Hoje é. Mas comportamento de canal muda rapidamente. O multicanal é investimento de proteção — e o custo adicional é marginal comparado a perder leads que tentam contato por outro canal.</span>` },
+    { id:'audio', tier:'plus', cat:'PREMIUM', name:'Áudio IA — ElevenLabs', sub:'Voz humanizada · Identidade de marca · Entonação real',
+      badge:'PREMIUM / PLUS', fullName:'Comunicação Humanizada com Áudios em Tempo Real',
+      what:`<p><strong>Síntese de Voz de Alta Fidelidade (ElevenLabs):</strong> Integração com tecnologia de ponta para gerar respostas em áudio com entonação, pausas e emoções naturais, eliminando a percepção de atendimento automatizado.</p><p><strong>Personalidade e Identidade de Marca:</strong> Possibilidade de clonar vozes específicas ou escolher timbres que transmitem autoridade e confiança, criando uma conexão emocional muito mais forte com o potencial cliente.</p><p><strong>Interação Multimodal Fluida:</strong> O sistema alterna entre texto e áudio conforme a necessidade da conversa, garantindo uma comunicação dinâmica e adaptada à preferência de cada lead.</p>`,
+      arg:`"O grande argumento aqui é a proximidade. No WhatsApp, as pessoas compram de pessoas. Quando a IA responde com um áudio natural (que não parece gravado por um robô de GPS), a barreira de desconfiança cai na hora."`,
+      pitch:`O grande argumento é a proximidade. No WhatsApp as pessoas compram de pessoas. Quando a IA responde com um áudio que soa como um vendedor de verdade — com entonação, pausas, naturalidade — a barreira emocional cai na hora.`,
+      obj:`<span class="obj-q">Objeção: "As pessoas vão perceber que é IA."</span><span class="obj-a">A tecnologia ElevenLabs está num nível onde a distinção é muito difícil. E mesmo que percebam, a experiência de ouvir uma resposta personalizada é superior a ler um texto longo. Proximidade gera conversão.</span>` },
+    { id:'calculos', tier:'plus', cat:'PREMIUM', name:'Cálculos em Tempo Real', sub:'Orçamentos · ROI · Simulações · Zero erro humano',
+      badge:'PREMIUM / PLUS', fullName:'Processamento Lógico e Cálculos de Precisão',
+      what:`<p><strong>Motor de Cálculo em Tempo Real:</strong> Capacidade de executar equações complexas durante a conversa, permitindo que o agente forneça orçamentos, simulações de investimento ou cálculos de ROI instantaneamente.</p><p><strong>Análise Variável de Cenários:</strong> O sistema processa dados fornecidos pelo cliente (como valores, prazos e quantidades) e aplica fórmulas específicas do seu negócio para entregar respostas exatas e personalizadas.</p><p><strong>Eliminação de Erros Humanos:</strong> Automação total de contas e conversões, garantindo que o valor passado ao cliente seja sempre preciso.</p><p><strong>Transparência Comercial Dinâmica:</strong> Apresentação detalhada de como os valores foram atingidos, aumentando a confiança do lead e acelerando a tomada de decisão.</p>`,
+      arg:`"Foque em dizer que isso transforma a automação em um consultor financeiro ou técnico. Em vez de o cliente ter que esperar um vendedor abrir uma planilha de Excel, a própria IA já faz o cálculo na hora e já tenta fechar a venda com o valor correto."`,
+      pitch:`Isso transforma a automação em consultor financeiro ou técnico. Em vez de o lead esperar o vendedor abrir uma planilha, a IA calcula na hora e já tenta fechar com o valor correto — sem o lead ter tempo de repensar.`,
+      obj:`<span class="obj-q">Objeção: "Meu produto não tem cálculo complexo."</span><span class="obj-a">Todo produto tem algum cálculo: prazo, desconto, ROI esperado. A IA elimina o "deixa eu verificar e te retorno" — responde na hora e mantém o lead aquecido no momento de maior interesse.</span>` },
+    { id:'agenda', tier:'plus', cat:'PREMIUM', name:'Agendamento Inteligente', sub:'Google Calendar · Outlook · Confirmação automática',
+      badge:'PREMIUM / PLUS', fullName:'Gestão e Agendamento Inteligente de Horários',
+      what:`<p><strong>Sincronização Bidirecional de Calendário:</strong> Integração direta com a agenda do cliente (Google Calendar/Outlook), permitindo que o agente consulte a disponibilidade real em tempo real, evitando conflitos de horários.</p><p><strong>Autonomia Total na Marcação:</strong> O agente conduz o lead até o fechamento da data, realizando a reserva do horário, enviando o link da reunião e confirmando o agendamento sem intervenção humana.</p><p><strong>Flexibilidade de Reagendamento:</strong> Facilidade para o cliente desmarcar ou alterar horários diretamente pelo chat; o agente atualiza a agenda instantaneamente e libera o espaço para novas oportunidades.</p>`,
+      arg:`"Do lead entrar em contato até ter uma reunião confirmada na agenda — tudo automático. Sem troca de mensagens, sem verificar agenda manualmente. E quando você chega na reunião, já tem o briefing do lead no CRM."`,
+      pitch:`A sincronização bidirecional garante que o agente nunca ofereça um horário já ocupado. Sem conflito, sem verificação manual, sem o clássico "que horário você tem?" seguido de 5 mensagens para achar um horário compatível.`,
+      obj:`<span class="obj-q">Objeção: "Prefiro controlar minha agenda pessoalmente."</span><span class="obj-a">Você continua no controle — define quais horários ficam disponíveis. O que muda é que você não precisa ser o intermediário manualmente a cada lead. A IA verifica, oferece, confirma e lembra. Você só aparece na reunião.</span>` }
   ]}
 ];
 
-const tierMeta={base:{dot:'d-base',cat:'t-base'},intel:{dot:'d-intel',cat:'t-intel'},fup:{dot:'d-fup',cat:'t-fup'},plus:{dot:'d-plus',cat:'t-plus'}};
-const mapCol=document.getElementById('map-col');
-const navEl=document.getElementById('nav');
+const tierMeta = { base:{dot:'d-base',cat:'t-base'}, intel:{dot:'d-intel',cat:'t-intel'}, fup:{dot:'d-fup',cat:'t-fup'}, plus:{dot:'d-plus',cat:'t-plus'} };
+const mapCol = document.getElementById('map-col');
+const navTabs = document.getElementById('nav-tabs');
 
-LAYERS.forEach((layer,li)=>{
-  const nb=document.createElement('button');
-  nb.className='nav-btn'+(li===0?' active':'');
-  nb.innerHTML=`<span>${layer.num} ${layer.title}</span>`;
-  nb.onclick=(e)=>scrollToLayer(layer.id,e.currentTarget);
-  navEl.appendChild(nb);
+// BUILD MAP
+LAYERS.forEach((layer, li) => {
+  // Nav tab
+  const tab = document.createElement('button');
+  tab.className = 'nav-tab' + (li===0 ? ' active' : '');
+  tab.textContent = `${layer.num} ${layer.title}`;
+  tab.onclick = () => {
+    document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('layer-'+layer.id)?.scrollIntoView({behavior:'smooth', block:'start'});
+  };
+  navTabs.appendChild(tab);
 
-  const ld=document.createElement('div');
-  ld.className='layer';ld.id='layer-'+layer.id;
-  ld.style.animationDelay=(li*.08)+'s';
-  ld.innerHTML=`<div class="layer-head"><span class="layer-num">${layer.num}</span><span class="layer-title">${layer.title}</span><div class="layer-line"></div></div>`;
-  const nodesDiv=document.createElement('div');
-  nodesDiv.className='nodes';
-  layer.nodes.forEach(node=>{
-    const m=tierMeta[node.tier];
-    const nd=document.createElement('div');
-    nd.className='node';nd.id='node-'+node.id;
-    nd.innerHTML=`<div class="node-tier"><div class="node-dot ${m.dot}"></div><span class="node-cat ${m.cat}">${node.cat}</span></div><div class="node-name">${node.name}</div><div class="node-sub">${node.sub}</div><span class="node-arrow">→</span>`;
-    nd.onclick=()=>openPanel(node,nd);
-    nodesDiv.appendChild(nd);
+  // Layer block
+  const ld = document.createElement('div');
+  ld.className = 'layer'; ld.id = 'layer-' + layer.id;
+  ld.innerHTML = `<div class="layer-head"><span class="layer-badge">${layer.num}</span><span class="layer-title">${layer.title}</span><div class="layer-line"></div></div>`;
+
+  const nodesWrap = document.createElement('div');
+  nodesWrap.className = 'nodes';
+
+  layer.nodes.forEach(node => {
+    const m = tierMeta[node.tier];
+    const nd = document.createElement('div');
+    nd.className = 'node'; nd.id = 'node-' + node.id;
+    nd.innerHTML = `<div class="node-inner"><div class="node-tier"><div class="node-dot ${m.dot}"></div><span class="node-cat ${m.cat}">${node.cat}</span></div><div class="node-name">${node.name}</div><div class="node-sub">${node.sub}</div></div><span class="node-arr">→</span>`;
+    nd.onclick = () => openPanel(node, nd);
+    nodesWrap.appendChild(nd);
   });
-  ld.appendChild(nodesDiv);
-  if(li<LAYERS.length-1){const conn=document.createElement('div');conn.className='connector';conn.innerHTML='<div class="conn-line"></div><span class="conn-arrow">↓</span><div class="conn-line"></div>';ld.appendChild(conn);}
+
+  ld.appendChild(nodesWrap);
+
+  if (li < LAYERS.length - 1) {
+    const conn = document.createElement('div');
+    conn.className = 'connector';
+    conn.innerHTML = '<div class="conn-line"></div><span class="conn-ico">↓</span><div class="conn-line"></div>';
+    ld.appendChild(conn);
+  }
   mapCol.appendChild(ld);
 });
 
-let curNode=null;
-function openPanel(node,el){
-  if(curNode)document.getElementById('node-'+curNode.id)?.classList.remove('active');
-  curNode=node;el.classList.add('active');
-  document.getElementById('panel-empty').style.display='none';
-  const pc=document.getElementById('panel-content');
-  pc.className='panel-content visible';
-  const m=tierMeta[node.tier];
-  pc.innerHTML=`
+// ── MODAL ──────────────────────────────────────────────
+function closeModal(e) {
+  if (e.target === document.getElementById('modal-premium')) {
+    document.getElementById('modal-premium').classList.remove('open');
+  }
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('modal-premium').classList.remove('open');
+});
+
+// PANEL
+let curNode = null;
+function openPanel(node, el) {
+  const pc = document.getElementById('panel-content');
+  const wasOpen = curNode !== null;
+
+  if (curNode) document.getElementById('node-'+curNode.id)?.classList.remove('active');
+  curNode = node; el.classList.add('active');
+  document.getElementById('panel-empty').style.display = 'none';
+
+  const m = tierMeta[node.tier];
+  const newHTML = `
     <div class="panel-hdr">
-      <svg class="panel-hdr-wave" viewBox="0 0 120 60" fill="none"><path d="M0 40 Q30 10 60 30 Q90 50 120 20" stroke="#651cf2" stroke-width="1" opacity=".6"/><path d="M0 50 Q40 20 80 40 Q100 50 120 35" stroke="#7f1def" stroke-width=".5" opacity=".4"/></svg>
+      <svg class="panel-hdr-wave" viewBox="0 0 160 80" fill="none">
+        <path d="M0 50 Q40 10 80 35 Q120 60 160 25" stroke="#651cf2" stroke-width="1.5" opacity=".6"/>
+        <path d="M0 65 Q50 25 100 50 Q130 65 160 45" stroke="#7f1def" stroke-width=".8" opacity=".35"/>
+      </svg>
       <div class="panel-badge ${m.cat}">${node.badge}</div>
       <div class="panel-name">${node.fullName}</div>
     </div>
-    <div class="panel-sections">
-      <div class="sec"><div class="sec-hdr open" onclick="toggleSec(this)"><span class="sec-icon">◈</span><span class="sec-label">O que faz</span><span class="sec-chevron">▼</span></div><div class="sec-body open">${node.what}</div></div>
-      <div class="sec"><div class="sec-hdr" onclick="toggleSec(this)"><span class="sec-icon">◉</span><span class="sec-label">Argumento de venda</span><span class="sec-chevron">▼</span></div><div class="sec-body"><div class="quote-box">${node.arg}</div></div></div>
-      <div class="sec"><div class="sec-hdr" onclick="toggleSec(this)"><span class="sec-icon">◆</span><span class="sec-label">Como usar no pitch</span><span class="sec-chevron">▼</span></div><div class="sec-body"><div class="pitch-box">${node.pitch}</div></div></div>
-      <div class="sec"><div class="sec-hdr" onclick="toggleSec(this)"><span class="sec-icon">◇</span><span class="sec-label">Objeção & resposta</span><span class="sec-chevron">▼</span></div><div class="sec-body">${node.obj}</div></div>
+    <div class="panel-body">
+      <div class="acc">
+        <div class="acc-hdr open" onclick="toggleAcc(this)"><span class="acc-ico">◈</span><span class="acc-lbl">O que faz</span><span class="acc-chev">▼</span></div>
+        <div class="acc-body open">${node.what}</div>
+      </div>
+      <div class="acc">
+        <div class="acc-hdr" onclick="toggleAcc(this)"><span class="acc-ico">◉</span><span class="acc-lbl">Argumento de venda</span><span class="acc-chev">▼</span></div>
+        <div class="acc-body"><div class="quote-box">${node.arg}</div></div>
+      </div>
+      <div class="acc">
+        <div class="acc-hdr" onclick="toggleAcc(this)"><span class="acc-ico">◆</span><span class="acc-lbl">Como usar no pitch</span><span class="acc-chev">▼</span></div>
+        <div class="acc-body"><div class="pitch-box">${node.pitch}</div></div>
+      </div>
+      <div class="acc">
+        <div class="acc-hdr" onclick="toggleAcc(this)"><span class="acc-ico">◇</span><span class="acc-lbl">Objeção & resposta</span><span class="acc-chev">▼</span></div>
+        <div class="acc-body">${node.obj}</div>
+      </div>
     </div>`;
+
+  if (wasOpen) {
+    // Swap animation: slide out then in
+    pc.classList.remove('open');
+    pc.classList.add('swapping');
+    setTimeout(() => {
+      pc.innerHTML = newHTML;
+      pc.className = 'panel-content open';
+    }, 175);
+  } else {
+    pc.className = 'panel-content open';
+    pc.innerHTML = newHTML;
+  }
 }
 
-function toggleSec(hdr){hdr.classList.toggle('open');hdr.nextElementSibling.classList.toggle('open')}
-
-function scrollToLayer(id,btn){
-  document.getElementById('layer-'+id)?.scrollIntoView({behavior:'smooth',block:'start'});
-  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
+function toggleAcc(hdr) {
+  hdr.classList.toggle('open');
+  hdr.nextElementSibling.classList.toggle('open');
 }
 
-const obs=new IntersectionObserver(entries=>{
-  entries.forEach(e=>{
-    if(e.isIntersecting){
-      const id=e.target.id.replace('layer-','');
-      document.querySelectorAll('.nav-btn').forEach((b,i)=>{b.classList.toggle('active',LAYERS[i]?.id===id)});
+// Intersection observer for nav tabs
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const id = e.target.id.replace('layer-','');
+      document.querySelectorAll('.nav-tab').forEach((t,i) => {
+        t.classList.toggle('active', LAYERS[i]?.id === id);
+      });
     }
   });
-},{threshold:.3,root:mapCol});
-LAYERS.forEach(l=>{const el=document.getElementById('layer-'+l.id);if(el)obs.observe(el)});
+}, { threshold: 0.3 });
+LAYERS.forEach(l => { const el = document.getElementById('layer-'+l.id); if(el) observer.observe(el); });
 </script>
+</body>
+</html>
