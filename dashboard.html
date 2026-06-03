@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard NPS · Grupo A5 Ecossistema</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07060f;
+  --surface:#0f0d1c;
+  --surface2:#161428;
+  --border:rgba(255,255,255,0.07);
+  --border-glow:rgba(107,47,224,0.35);
+  --purple:#7B3FF5;
+  --purple-bright:#9B6BFF;
+  --purple-dim:rgba(107,47,224,0.12);
+  --text:#f2eeff;
+  --muted:#8a85a0;
+  --accent:#c4b0ff;
+  --green:#4ade80;
+  --yellow:#fbbf24;
+  --red:#f87171;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:0 0 4rem;}
+
+/* Header */
+.header{
+  background:rgba(10,7,22,0.97);
+  border-bottom:1px solid var(--border);
+  padding:1rem 2rem;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;backdrop-filter:blur(20px);
+}
+.header-left{display:flex;align-items:center;gap:14px;}
+.logo-mark{width:36px;height:36px;filter:drop-shadow(0 0 10px rgba(107,47,224,0.8));}
+.header-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;}
+.header-sub{font-size:11px;color:var(--muted);margin-top:1px;}
+.header-right{display:flex;align-items:center;gap:10px;}
+.badge-count{background:var(--purple-dim);border:1px solid var(--border-glow);border-radius:20px;padding:4px 12px;font-size:11px;color:var(--accent);font-family:'Syne',sans-serif;font-weight:700;}
+.btn-refresh{background:var(--purple);border:none;border-radius:8px;padding:8px 16px;color:#fff;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:6px;}
+.btn-refresh:hover{background:var(--purple-bright);transform:translateY(-1px);}
+.btn-refresh.spinning svg{animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* Tabs */
+.tabs{display:flex;border-bottom:1px solid var(--border);padding:0 2rem;background:var(--surface);}
+.tab{padding:12px 20px;font-size:13px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.2s;font-family:'Syne',sans-serif;font-weight:600;}
+.tab.active{color:var(--purple-bright);border-bottom-color:var(--purple-bright);}
+.tab:hover:not(.active){color:var(--text);}
+
+/* Main */
+.main{max-width:900px;margin:0 auto;padding:2rem 1.5rem;}
+.panel{display:none;}
+.panel.active{display:block;animation:fadeUp 0.3s ease forwards;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+/* Stats */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.75rem;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.2rem;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--purple),transparent);}
+.stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;}
+.stat-value{font-family:'Syne',sans-serif;font-size:1.9rem;font-weight:800;}
+.stat-value.green{color:var(--green);}
+.stat-value.yellow{color:var(--yellow);}
+.stat-value.red{color:var(--red);}
+.stat-value.purple{color:var(--purple-bright);}
+.stat-sub{font-size:10.5px;color:var(--muted);margin-top:4px;}
+
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.5rem;margin-bottom:1.25rem;position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(155,107,255,0.4),transparent);}
+.card-title{font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:700;margin-bottom:3px;}
+.card-q{font-size:12px;color:var(--muted);margin-bottom:1.1rem;font-style:italic;}
+.card-count{font-size:11px;color:var(--muted);margin-bottom:1rem;}
+.chart-wrap{position:relative;height:180px;}
+
+/* NPS gauge */
+.nps-gauge{display:flex;align-items:center;gap:2rem;flex-wrap:wrap;}
+.gauge-wrap{width:170px;height:170px;position:relative;flex-shrink:0;}
+.gauge-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;}
+.gauge-score{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;}
+.gauge-lbl{font-size:10px;color:var(--muted);}
+.nps-breakdown{flex:1;display:flex;flex-direction:column;gap:10px;}
+.nps-row{display:flex;align-items:center;gap:10px;}
+.nps-row-label{font-size:12px;color:var(--muted);width:72px;flex-shrink:0;}
+.nps-bar-wrap{flex:1;height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden;}
+.nps-bar{height:100%;border-radius:4px;transition:width 1.2s cubic-bezier(0.22,1,0.36,1);}
+.nps-bar.p{background:var(--green);}
+.nps-bar.n{background:var(--yellow);}
+.nps-bar.d{background:var(--red);}
+.nps-row-info{display:flex;align-items:center;gap:6px;min-width:70px;justify-content:flex-end;}
+.nps-row-pct{font-size:12px;color:var(--text);font-family:'Syne',sans-serif;font-weight:700;}
+.nps-row-count{font-size:10px;color:var(--muted);}
+
+/* Resp pills */
+.resp-list{display:flex;flex-direction:column;gap:8px;}
+.resp-pill{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--text);line-height:1.5;}
+.resp-pill.p{border-left:3px solid var(--green);}
+.resp-pill.n{border-left:3px solid var(--yellow);}
+.resp-pill.d{border-left:3px solid var(--red);}
+.resp-pill-name{font-size:10px;color:var(--muted);margin-bottom:3px;font-family:'Syne',sans-serif;font-weight:600;}
+
+/* Renov */
+.renov-grid{display:flex;gap:1.5rem;align-items:center;flex-wrap:wrap;}
+.renov-legend{flex:1;display:flex;flex-direction:column;gap:10px;}
+.renov-item{display:flex;align-items:center;gap:10px;font-size:13px;}
+.renov-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.renov-label{color:var(--text);flex:1;}
+.renov-val{font-family:'Syne',sans-serif;font-weight:700;color:var(--accent);}
+
+/* Individual */
+.resp-grid{display:grid;grid-template-columns:280px 1fr;gap:16px;align-items:start;}
+.resp-list-side{display:flex;flex-direction:column;gap:8px;max-height:600px;overflow-y:auto;padding-right:4px;}
+.resp-list-side::-webkit-scrollbar{width:4px;}
+.resp-list-side::-webkit-scrollbar-track{background:var(--surface2);}
+.resp-list-side::-webkit-scrollbar-thumb{background:var(--purple);border-radius:2px;}
+.resp-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;cursor:pointer;transition:all 0.18s;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.resp-item:hover{border-color:var(--border-glow);background:var(--purple-dim);}
+.resp-item.active{border-color:var(--purple);background:var(--purple-dim);}
+.resp-item-name{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;}
+.resp-item-date{font-size:10px;color:var(--muted);margin-top:2px;}
+.nps-badge{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:13px;font-weight:800;flex-shrink:0;}
+.detail-panel{background:var(--surface);border:1px solid var(--border-glow);border-radius:16px;padding:1.5rem;}
+.detail-header{display:flex;align-items:center;gap:12px;margin-bottom:1.5rem;padding-bottom:1.2rem;border-bottom:1px solid var(--border);}
+.detail-name{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800;}
+.detail-date{font-size:11px;color:var(--muted);}
+.detail-row{margin-bottom:1.1rem;padding-bottom:1.1rem;border-bottom:1px solid var(--border);}
+.detail-row:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0;}
+.detail-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:5px;}
+.detail-value{font-size:13.5px;color:var(--text);line-height:1.6;}
+.section-title{font-family:'Syne',sans-serif;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:var(--muted);margin:1.75rem 0 0.75rem;}
+
+/* Loading / empty */
+.loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5rem 1rem;gap:1rem;}
+.spinner-lg{width:44px;height:44px;border:2px solid rgba(155,107,255,0.2);border-top-color:var(--purple-bright);border-radius:50%;animation:spin 0.9s linear infinite;}
+.loading-txt{font-family:'Syne',sans-serif;font-size:13px;color:var(--muted);}
+.empty{text-align:center;padding:4rem 1rem;}
+.empty-icon{font-size:3rem;margin-bottom:1rem;opacity:0.4;}
+.empty-title{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:var(--muted);margin-bottom:0.5rem;}
+.empty-sub{font-size:13px;color:var(--muted);opacity:0.7;max-width:300px;margin:0 auto;}
+
+/* Last updated */
+.last-updated{font-size:11px;color:var(--muted);text-align:center;margin-top:1.5rem;}
+
+@media(max-width:640px){
+  .stats-row{grid-template-columns:1fr 1fr;}
+  .resp-grid{grid-template-columns:1fr;}
+  .header{padding:1rem;}
+  .tabs{padding:0 1rem;}
+  .main{padding:1.25rem 1rem;}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <svg class="logo-mark" viewBox="800 380 320 320" xmlns="http://www.w3.org/2000/svg">
+      <path fill="#fff" d="M1079.80884,462.01372h0a1.45307,1.45307,0,1,0-1.95936-2.14628h-.00018c-2.23063,1.273-4.49475,2.49207-6.6861,3.82965-10.02531,6.11762-19.53771,13.35117-30.14763,18.17891-20.62155,9.38335-33.54469,4.39148-44.63455-15.15517-8.63933-15.22672-17.29024-30.45625-26.355-45.43116-5.5942-9.24167-13.00661-9.29988-19.43338-.65932a84.33733,84.33733,0,0,0-5.0578,8.19307q-60.949,105.26069-121.8569,210.54522c-2.76737,4.785-5.43656,9.62743-8.51869,15.22041a5.9439,5.9439,0,0,0,5.70327,8.78785c.939-.07785,1.82066-.17394,2.69724-.303C866.6281,656.73253,904.17552,638.689,935.1629,608.218c46.61232-45.83587,92.60986-92.296,138.80713-138.552C1076.21749,467.41592,1077.876,464.57805,1079.80884,462.01372Z"/>
+      <path fill="#fff" d="M1105.65548,655.94556c-.5655-1.10822-1.12627-2.16523-1.72019-3.2033-10.4649-18.289-20.70641-36.71485-31.57357-54.76331-13.53687-22.48271-11.53735-44.06132,2.32286-65.43793a79.7163,79.7163,0,0,0,4.27417-8.17132.88772.88772,0,0,0-.69071-1.28427c-2.9678-.27425-4.76392.26724-5.94648,1.43086-13.24105,13.03344-27.3422,25.38161-39.12521,39.63619-7.01735,8.48976-13.38993,19.63152-14.79606,30.27458-6.55705,49.63045,31.7,77.72928,82.87862,70.07419A5.93954,5.93954,0,0,0,1105.65548,655.94556Z"/>
+    </svg>
+    <div>
+      <div class="header-title">Dashboard NPS</div>
+      <div class="header-sub">Grupo A5 Ecossistema · Respostas em tempo real</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="badge-count" id="total-badge">— respostas</span>
+    <button class="btn-refresh" id="btn-refresh" onclick="loadData()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 4v6h6"/><path d="M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+      Atualizar
+    </button>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('resumo',this)">Resumo</div>
+  <div class="tab" onclick="switchTab('pergunta',this)">Por pergunta</div>
+  <div class="tab" onclick="switchTab('individual',this)">Individual</div>
+</div>
+
+<div class="main">
+  <div class="panel active" id="panel-resumo"><div class="loading"><div class="spinner-lg"></div><div class="loading-txt">Carregando respostas...</div></div></div>
+  <div class="panel" id="panel-pergunta"><div class="loading"><div class="spinner-lg"></div><div class="loading-txt">Carregando...</div></div></div>
+  <div class="panel" id="panel-individual"><div class="loading"><div class="spinner-lg"></div><div class="loading-txt">Carregando...</div></div></div>
+  <div class="last-updated" id="last-updated"></div>
+</div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────────────────────
+const SHEET_ID = '1Ex_LUpYxfug-gLpWaw6Kgd1OjgOzzC59HTvpongVbkg';
+const SHEET_NAME = 'NPS Grupo A5 - Respostas';
+// ─────────────────────────────────────────────────────────────────────────────
+
+Chart.defaults.color = '#8a85a0';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.05)';
+
+let responses = [];
+let charts = {};
+let selectedIdx = 0;
+
+// ── Load from Google Sheets (public JSON export) ──────────────────────────────
+async function loadData(){
+  const btn = document.getElementById('btn-refresh');
+  btn.classList.add('spinning');
+
+  try {
+    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(SHEET_NAME)}`;
+    const res = await fetch(url);
+    const text = await res.text();
+    // Strip Google's JSONP wrapper
+    const json = JSON.parse(text.replace(/^[^(]+\(/, '').replace(/\);?\s*$/, ''));
+    const rows = json.table.rows;
+    const cols = json.table.cols.map(c => c.label);
+
+    responses = rows.map(row => {
+      const obj = {};
+      cols.forEach((col, i) => {
+        obj[col] = row.c[i] ? (row.c[i].v || row.c[i].f || '') : '';
+      });
+      return obj;
+    }).filter(r => r['Nome'] || r['nome']);
+
+    document.getElementById('total-badge').textContent = responses.length + ' resposta' + (responses.length !== 1 ? 's' : '');
+    document.getElementById('last-updated').textContent = 'Última atualização: ' + new Date().toLocaleString('pt-BR');
+    renderAll();
+  } catch(err) {
+    console.error(err);
+    document.getElementById('panel-resumo').innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">⚠️</div>
+        <div class="empty-title">Não foi possível carregar</div>
+        <div class="empty-sub">Verifique se a planilha está compartilhada como "Qualquer pessoa com o link pode visualizar" e tente novamente.</div>
+      </div>`;
+  }
+  btn.classList.remove('spinning');
+}
+
+function switchTab(name, el){
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-' + name).classList.add('active');
+}
+
+function get(r, key){ return String(r[key] || r[key.toLowerCase()] || ''); }
+function npsVal(r){ return parseInt(get(r,'NPS')) || 0; }
+function npsClass(n){ return n>=9?'p':n>=7?'n':'d'; }
+function npsColor(n){ return n>=9?'#4ade80':n>=7?'#fbbf24':'#f87171'; }
+function npsLabel(n){ return n>=9?'Promotor':n>=7?'Neutro':'Detrator'; }
+
+function destroyChart(id){ if(charts[id]){ charts[id].destroy(); delete charts[id]; } }
+
+function renderAll(){
+  renderResumo();
+  renderPergunta();
+  renderIndividual();
+}
+
+// ── RESUMO ────────────────────────────────────────────────────────────────────
+function renderResumo(){
+  if(!responses.length){ document.getElementById('panel-resumo').innerHTML = emptyHTML('📊','Nenhuma resposta ainda','Assim que um cliente preencher o formulário, as respostas aparecerão aqui automaticamente.'); return; }
+
+  const scores = responses.map(npsVal);
+  const total = scores.length;
+  const promoters = scores.filter(s=>s>=9).length;
+  const neutrals  = scores.filter(s=>s>=7&&s<=8).length;
+  const detractors= scores.filter(s=>s<=6).length;
+  const npsScore  = Math.round(((promoters-detractors)/total)*100);
+  const avg       = (scores.reduce((a,b)=>a+b,0)/total).toFixed(1);
+  const renovWant = responses.filter(r=>get(r,'Renovação').includes('renovar')).length;
+  const otimo     = responses.filter(r=>get(r,'Suporte')==='Ótimo').length;
+
+  const scoreColor = npsScore>=50?'green':npsScore>=0?'yellow':'red';
+
+  document.getElementById('panel-resumo').innerHTML = `
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">NPS Score</div><div class="stat-value ${scoreColor}">${npsScore}</div><div class="stat-sub">Média: ${avg} / 10</div></div>
+      <div class="stat-card"><div class="stat-label">Respostas</div><div class="stat-value purple">${total}</div><div class="stat-sub">${promoters} promotores</div></div>
+      <div class="stat-card"><div class="stat-label">Querem renovar</div><div class="stat-value green">${renovWant}</div><div class="stat-sub">de ${total} clientes</div></div>
+      <div class="stat-card"><div class="stat-label">Suporte ótimo</div><div class="stat-value green">${otimo}</div><div class="stat-sub">avaliaram como ótimo</div></div>
+    </div>
+
+    <div class="section-title">Distribuição NPS</div>
+    <div class="card">
+      <div class="nps-gauge">
+        <div class="gauge-wrap"><canvas id="gaugeChart"></canvas>
+          <div class="gauge-center">
+            <div class="gauge-score" style="color:${npsColor(npsScore>=0?npsScore+1:0)}">${npsScore}</div>
+            <div class="gauge-lbl">NPS Score</div>
+          </div>
+        </div>
+        <div class="nps-breakdown">
+          ${[['Promotores (9-10)',promoters,'p'],['Neutros (7-8)',neutrals,'n'],['Detratores (0-6)',detractors,'d']].map(([lbl,cnt,cls])=>`
+          <div class="nps-row">
+            <span class="nps-row-label">${lbl}</span>
+            <div class="nps-bar-wrap"><div class="nps-bar ${cls}" style="width:${total?((cnt/total)*100).toFixed(0):0}%"></div></div>
+            <div class="nps-row-info"><span class="nps-row-pct">${total?((cnt/total)*100).toFixed(0):0}%</span><span class="nps-row-count">(${cnt})</span></div>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Suporte & Renovação</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div class="card"><div class="card-title">Avaliação do Suporte</div><div class="chart-wrap" style="height:160px"><canvas id="suporteChart"></canvas></div></div>
+      <div class="card"><div class="card-title">Interesse em Renovação</div>
+        <div class="renov-grid" style="margin-top:0.75rem">
+          <div style="width:130px;height:130px;flex-shrink:0"><canvas id="renovChart"></canvas></div>
+          <div class="renov-legend" id="renov-legend"></div>
+        </div>
+      </div>
+    </div>`;
+
+  // Gauge
+  destroyChart('gaugeChart');
+  charts['gaugeChart'] = new Chart(document.getElementById('gaugeChart'),{
+    type:'doughnut',
+    data:{labels:['Promotores','Neutros','Detratores'],datasets:[{data:[promoters,neutrals,detractors],backgroundColor:['#4ade80','#fbbf24','#f87171'],borderWidth:0,hoverOffset:6}]},
+    options:{cutout:'68%',plugins:{legend:{display:false}},animation:{animateRotate:true,duration:1000}}
+  });
+
+  // Suporte
+  const sup = {'Ótimo':0,'Bom':0,'Regular':0,'Ruim':0};
+  responses.forEach(r=>{ const s=get(r,'Suporte'); if(sup[s]!==undefined) sup[s]++; });
+  destroyChart('suporteChart');
+  charts['suporteChart'] = new Chart(document.getElementById('suporteChart'),{
+    type:'bar',
+    data:{labels:Object.keys(sup),datasets:[{data:Object.values(sup),backgroundColor:['#4ade80','#86efac','#fbbf24','#f87171'],borderRadius:8,borderWidth:0}]},
+    options:{plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#8a85a0'}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#8a85a0',stepSize:1}}},animation:{duration:800}}
+  });
+
+  // Renovação
+  const ren = {};
+  responses.forEach(r=>{ const v=get(r,'Renovação')||'Não informado'; ren[v]=(ren[v]||0)+1; });
+  const renovColors = ['#7B3FF5','#fbbf24','#f87171','#8a85a0'];
+  const renovKeys = Object.keys(ren);
+  destroyChart('renovChart');
+  charts['renovChart'] = new Chart(document.getElementById('renovChart'),{
+    type:'doughnut',
+    data:{labels:renovKeys,datasets:[{data:Object.values(ren),backgroundColor:renovColors,borderWidth:0,hoverOffset:4}]},
+    options:{cutout:'55%',plugins:{legend:{display:false}},animation:{duration:800}}
+  });
+  document.getElementById('renov-legend').innerHTML = renovKeys.map((l,i)=>
+    `<div class="renov-item"><div class="renov-dot" style="background:${renovColors[i]}"></div><span class="renov-label">${l}</span><span class="renov-val">${ren[l]}</span></div>`
+  ).join('');
+}
+
+// ── POR PERGUNTA ──────────────────────────────────────────────────────────────
+function renderPergunta(){
+  if(!responses.length){ document.getElementById('panel-pergunta').innerHTML = emptyHTML('❓','Nenhuma resposta ainda',''); return; }
+
+  const scores = responses.map(npsVal);
+  const npsCount = Array(11).fill(0);
+  scores.forEach(s=>npsCount[s]++);
+
+  const sup = {'Ótimo':0,'Bom':0,'Regular':0,'Ruim':0};
+  responses.forEach(r=>{ const s=get(r,'Suporte'); if(sup[s]!==undefined) sup[s]++; });
+
+  const ren = {};
+  responses.forEach(r=>{ const v=get(r,'Renovação')||'Não informado'; ren[v]=(ren[v]||0)+1; });
+
+  const textFields = [
+    {key:'Maior Resultado', label:'Maiores resultados obtidos', q:'Qual foi o maior resultado que você obteve trabalhando com a gente?'},
+    {key:'Melhorias',       label:'Sugestões de melhoria',       q:'O que poderíamos melhorar na nossa entrega?'},
+    {key:'Dores e Desafios',label:'Dores e desafios',            q:'Quais são suas principais dores e desafios atualmente?'},
+    {key:'Conteúdo Desejado',label:'Conteúdo desejado nas redes',q:'O que você gostaria de ver o Grupo A5 abordando?'},
+  ];
+
+  document.getElementById('panel-pergunta').innerHTML = `
+    <div class="card">
+      <div class="card-title">1. NPS — Probabilidade de indicação</div>
+      <div class="card-q">De 0 a 10, qual a probabilidade de você indicar o Grupo A5 Ecossistema?</div>
+      <div class="card-count">${responses.length} respostas</div>
+      <div class="chart-wrap"><canvas id="pq-nps"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">2. Avaliação do suporte</div>
+      <div class="card-q">Como você avalia o suporte e a comunicação da nossa equipe?</div>
+      <div class="card-count">${responses.length} respostas</div>
+      <div class="chart-wrap"><canvas id="pq-sup"></canvas></div>
+    </div>
+    ${textFields.map((f,i)=>`
+    <div class="card">
+      <div class="card-title">${i+3}. ${f.label}</div>
+      <div class="card-q">${f.q}</div>
+      <div class="card-count">${responses.length} respostas</div>
+      <div class="resp-list">
+        ${responses.map(r=>{
+          const val = get(r,f.key)||'—';
+          const cls = npsClass(npsVal(r));
+          const name = get(r,'Nome');
+          return `<div class="resp-pill ${cls}"><div class="resp-pill-name">${name}</div>${val}</div>`;
+        }).join('')}
+      </div>
+    </div>`).join('')}
+    <div class="card">
+      <div class="card-title">${textFields.length+3}. Interesse em renovação</div>
+      <div class="card-q">Você teria interesse em ingressar no programa de acompanhamento contínuo?</div>
+      <div class="card-count">${responses.length} respostas</div>
+      <div class="chart-wrap"><canvas id="pq-ren"></canvas></div>
+    </div>`;
+
+  destroyChart('pq-nps');
+  charts['pq-nps'] = new Chart(document.getElementById('pq-nps'),{
+    type:'bar',
+    data:{labels:Array.from({length:11},(_,i)=>i),datasets:[{data:npsCount,backgroundColor:Array.from({length:11},(_,i)=>i>=9?'#4ade80':i>=7?'#fbbf24':'#f87171'),borderRadius:6,borderWidth:0}]},
+    options:{plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#8a85a0'}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#8a85a0',stepSize:1}}},animation:{duration:800}}
+  });
+  destroyChart('pq-sup');
+  charts['pq-sup'] = new Chart(document.getElementById('pq-sup'),{
+    type:'bar',
+    data:{labels:Object.keys(sup),datasets:[{data:Object.values(sup),backgroundColor:['#4ade80','#86efac','#fbbf24','#f87171'],borderRadius:8,borderWidth:0}]},
+    options:{plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#8a85a0'}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#8a85a0',stepSize:1}}},animation:{duration:800}}
+  });
+  destroyChart('pq-ren');
+  charts['pq-ren'] = new Chart(document.getElementById('pq-ren'),{
+    type:'bar',
+    data:{labels:Object.keys(ren),datasets:[{data:Object.values(ren),backgroundColor:['#7B3FF5','#fbbf24','#f87171','#8a85a0'],borderRadius:8,borderWidth:0}]},
+    options:{plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#8a85a0',font:{size:10}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#8a85a0',stepSize:1}}},animation:{duration:800}}
+  });
+}
+
+// ── INDIVIDUAL ────────────────────────────────────────────────────────────────
+function renderIndividual(){
+  if(!responses.length){ document.getElementById('panel-individual').innerHTML = emptyHTML('👤','Nenhuma resposta ainda',''); return; }
+
+  document.getElementById('panel-individual').innerHTML = `
+    <div class="resp-grid">
+      <div class="resp-list-side" id="resp-list-side"></div>
+      <div class="detail-panel" id="detail-panel"><div style="color:var(--muted);font-size:13px;text-align:center;padding:2rem">← Selecione um cliente</div></div>
+    </div>`;
+
+  const list = document.getElementById('resp-list-side');
+  responses.forEach((r,i)=>{
+    const nps = npsVal(r);
+    const col = npsColor(nps);
+    const name = get(r,'Nome')||'Anônimo';
+    const date = get(r,'Timestamp')||'';
+    const div = document.createElement('div');
+    div.className = 'resp-item' + (i===0?' active':'');
+    div.id = 'ri-'+i;
+    div.innerHTML = `<div><div class="resp-item-name">${name}</div><div class="resp-item-date">${date}</div></div><div class="nps-badge" style="background:${col}22;border:1.5px solid ${col};color:${col}">${nps}</div>`;
+    div.onclick = ()=>showDetail(i);
+    list.appendChild(div);
+  });
+
+  if(responses.length) showDetail(0);
+}
+
+function showDetail(i){
+  document.querySelectorAll('.resp-item').forEach(el=>el.classList.remove('active'));
+  const el = document.getElementById('ri-'+i);
+  if(el) el.classList.add('active');
+  const r = responses[i];
+  const nps = npsVal(r);
+  const col = npsColor(nps);
+  const fields = [
+    ['NPS (0–10)', `<span style="font-family:Syne;font-size:1.6rem;font-weight:800;color:${col}">${nps} <span style="font-size:12px;color:var(--muted)">${npsLabel(nps)}</span></span>`],
+    ['Avaliação do suporte',   get(r,'Suporte')||'—'],
+    ['Maior resultado obtido', get(r,'Maior Resultado')||'—'],
+    ['Sugestões de melhoria',  get(r,'Melhorias')||'—'],
+    ['Dores e desafios',       get(r,'Dores e Desafios')||'—'],
+    ['Conteúdo desejado',      get(r,'Conteúdo Desejado')||'—'],
+    ['Interesse em renovação', get(r,'Renovação')||'—'],
+  ];
+  document.getElementById('detail-panel').innerHTML = `
+    <div class="detail-header">
+      <div class="nps-badge" style="background:${col}22;border:1.5px solid ${col};color:${col};width:42px;height:42px;font-size:15px">${nps}</div>
+      <div><div class="detail-name">${get(r,'Nome')||'Anônimo'}</div><div class="detail-date">${get(r,'Timestamp')||''}</div></div>
+    </div>
+    ${fields.map(([l,v])=>`<div class="detail-row"><div class="detail-label">${l}</div><div class="detail-value">${v}</div></div>`).join('')}`;
+}
+
+function emptyHTML(icon, title, sub){
+  return `<div class="empty"><div class="empty-icon">${icon}</div><div class="empty-title">${title}</div><div class="empty-sub">${sub}</div></div>`;
+}
+
+// Auto-refresh every 60 seconds
+setInterval(loadData, 60000);
+loadData();
+</script>
+</body>
+</html>
